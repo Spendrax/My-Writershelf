@@ -53,6 +53,7 @@ Live at https://spendrax.github.io/My-Writershelf/
 | `js/28-page.js` | Text size, light page and focus mode while writing |
 | `js/29-cards.js` | Characters & notes: cards for each book's characters, places and ideas |
 | `js/30-book-stats.js` | Book stats on the book card, and your writing hours on the stats wall |
+| `tools/draw-icon.py` | Draws the three app icons (the page and the quill) |
 | `js/31-export.js` | Downloading a book as text or as an e-book (EPUB, made in the phone) |
 | `js/15-languages.js`, `js/lang/` | The app in French, Spanish, Haitian Creole, Portuguese, German, Italian |
 | `tools/cloudflare-helper.js` | This app's own Cloudflare Worker: the Google sign-in, your rough position for the weather, earlier versions of a Doc |
