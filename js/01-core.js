@@ -4,7 +4,7 @@
 //   • a tiny event system: emit('change') after any edit, other files listen with on('change', …)
 //   • the word log: how many words you wrote each day, the daily goal and the streak
 //   • small helpers ($, esc, today, …) and spineHTML(), which draws one book on the shelf
-const VERSION = '1.11';
+const VERSION = '1.12';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -99,13 +99,15 @@ function loadScript(src) {
 // Gives a book its new word count. The difference goes on the log of `day` (today unless the words were
 // written on another day, see 03-docs.js), unless counts is false (a book just brought in: the words
 // already in it weren't written today).
-function setWords(b, n, counts = true, day = today()) {
+// hour: when they were written (0–23), for "Your writing hours" (30-book-stats.js)
+function setWords(b, n, counts = true, day = today(), hour = new Date().getHours()) {
   const diff = n - (b.words || 0);
   if (!diff) return;
   b.words = n;
   b.updated = Date.now();
   if (!counts) return;
   set.log[day] = Math.max(0, (set.log[day] || 0) + diff);
+  if (diff > 0) (set.hours ??= {})[hour] = (set.hours[hour] || 0) + diff;
   if (set.log[day] >= set.goal && !set.hit[day]) {
     set.hit[day] = 1; // stays earned, even if you delete words later or raise the goal
     if (day === today()) emit('goal');

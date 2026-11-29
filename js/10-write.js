@@ -9,21 +9,24 @@
 // If the Doc was changed somewhere else since you opened it, Google refuses the save (nothing is overwritten)
 // and the app opens the new version, keeping your changes so you can save them again.
 // Pictures show as they are, but a paragraph with a picture can only be changed in Google Docs.
-// Bold, italic, underline, strikethrough and headings show as in Google Docs and can be changed (26-format.js).
-// shortcut: other looks (fonts, sizes, colours, links) aren't shown, and a paragraph you change keeps only the
-// looks above. Upgrade: read and send those too.
+// Bold, italic, underline, strikethrough, sizes, fonts, colours, links, headings, lists and alignment show as in
+// Google Docs and can be changed (26-format.js).
+// shortcut: other looks (highlight colour, line spacing, indents) aren't shown, and a paragraph you change keeps
+// only the looks above. Upgrade: read and send those too.
 
-let writing = null; // { b: the book, rev: the Doc's version, paras: [{ start, end, text, runs, named, h, fixed }] }
+let writing = null; // { b: the book, rev: the Doc's version, paras: [{ start, end, text, runs, named, align, list, h, fixed }] }
 const draftKey = (b) => 'ws.draft.' + b.id;
 // what's waiting to be saved: { rev, edits: { paragraph number: its new runs (26-format.js) }, styles: { paragraph
-// number: its new style, like 'HEADING_1' }, gone: { paragraph number: true } (empty lines you removed),
-// more: text for the end }
+// number: what changed in its look: { named: 'HEADING_1', align: 'CENTER', list: 'bullet' | 'number' | '' } },
+// gone: { paragraph number: true } (empty lines you removed), more: text for the end }
 function loadDraft(b) {
   const d = load(draftKey(b), null);
   if (d && typeof d === 'object') {
     const draft = { rev: '', edits: {}, styles: {}, gone: {}, more: '', ...d };
     // before version 1.10, a changed paragraph was kept as plain text
     Object.keys(draft.edits).forEach((i) => typeof draft.edits[i] === 'string' && (draft.edits[i] = [{ t: draft.edits[i] }]));
+    // before version 1.12, a changed style was kept as its name only
+    Object.keys(draft.styles).forEach((i) => typeof draft.styles[i] === 'string' && (draft.styles[i] = { named: draft.styles[i] }));
     return draft;
   }
   // before version 1.5 only the text for the end was kept, as plain text
@@ -38,7 +41,11 @@ function loadDraft(b) {
 async function readDoc(b) {
   const d = await (await gfetch(`https://docs.googleapis.com/v1/documents/${b.doc}`)).json();
   const tab = d.tabs?.[0]?.documentTab || {};
-  const objects = { inline: d.inlineObjects || tab.inlineObjects || {}, positioned: d.positionedObjects || tab.positionedObjects || {} };
+  const objects = {
+    inline: d.inlineObjects || tab.inlineObjects || {},
+    positioned: d.positionedObjects || tab.positionedObjects || {},
+    lists: d.lists || tab.lists || {},
+  };
   const paras = ((d.body || tab.body)?.content || []).reduce((list, el) => {
     if (el.table) return list.concat({ text: '▦', html: '▦', fixed: true });
     return el.paragraph ? list.concat(paraOf(el, objects)) : list;
@@ -90,12 +97,18 @@ function paraOf(el, objects) {
   const html =
     parts.reduce((h, p) => h + showPart(p, objects), '') +
     placed.reduce((h, id) => h + picture(objects.positioned[id]?.positionedObjectProperties), '');
+  const st = el.paragraph.paragraphStyle || {};
+  const bullet = el.paragraph.bullet;
+  const glyph = bullet && objects.lists[bullet.listId]?.listProperties?.nestingLevels?.[bullet.nestingLevel || 0]?.glyphType;
   return {
     start: el.startIndex,
     end: el.endIndex,
     text: parts.reduce((t, p) => t + (p.textRun?.content || ''), '').replace(/\n$/, ''),
     runs: runsOfDoc(parts),
-    named: el.paragraph.paragraphStyle?.namedStyleType || 'NORMAL_TEXT',
+    named: st.namedStyleType || 'NORMAL_TEXT',
+    align: st.alignment || 'START',
+    list: !bullet ? '' : glyph && !/UNSPECIFIED|NONE/.test(glyph) ? 'number' : 'bullet', // numbers, or bullets (• ◦ ▪)
+    listId: bullet?.listId || '',
     html,
     h: /HEADING|TITLE/.test(el.paragraph.paragraphStyle?.namedStyleType || ''),
     lvl: +(el.paragraph.paragraphStyle?.namedStyleType || '').replace(/\D/g, '') || 0, // 1 for Heading 1… (0 for the title)
@@ -113,6 +126,8 @@ function keepDraft(draft) {
 }
 
 const textOf = (p, i, d) => (d.edits[i] ? runsText(d.edits[i]) : p.text);
+// a paragraph's look ({ named, align, list }) with your changes
+const lookOf = (p, i, d) => ({ named: p.named || 'NORMAL_TEXT', align: p.align || 'START', list: p.list || '', ...d.styles[i] });
 const docText = (w, d) => w.paras.reduce((t, p, i) => (d.gone[i] ? t : t + textOf(p, i, d) + '\n'), '');
 
 /* ---------- The sheet ---------- */
@@ -123,15 +138,28 @@ function drawDoc() {
   const { edits, styles, gone } = draft;
   const shown = (p, i) => textOf(p, i, draft).replace(/\v/g, '').trim() || p.pic || p.fixed;
   const last = writing.paras.reduce((n, p, i) => (shown(p, i) ? i : n), -1);
+  const counts = {}; // numbered lists: how far each one has counted
+  let prev = null; // the list of the paragraph before (new lists made here have no id yet: they count while they run)
   $('#wDoc').innerHTML = writing.paras.slice(0, last + 1).reduce((h, p, i) => {
     if (gone[i]) return h; // an empty line you removed
     const text = textOf(p, i, draft);
-    const heading = styles[i] ? styles[i] !== 'NORMAL_TEXT' : p.h;
+    const look = lookOf(p, i, draft);
+    const list = look.list && (styles[i]?.list != null || !p.listId ? 'new' + look.list : p.listId);
+    if (look.list === 'number') counts[list] = list.startsWith('new') && prev !== list ? 1 : (counts[list] || 0) + 1;
+    prev = list;
     const changed = edits[i] || styles[i];
-    const kind = [heading && 'h', p.brk && 'brk', p.fixed && 'fixed', !text.replace(/\v/g, '').trim() && !p.pic && 'blank', changed && 'edited'];
+    const kind = [
+      /HEADING|TITLE/.test(look.named) && 'h',
+      look.list && 'li-' + look.list,
+      p.brk && 'brk',
+      p.fixed && 'fixed',
+      !text.replace(/\v/g, '').trim() && !p.pic && !look.list && 'blank',
+      changed && 'edited',
+    ];
     const shows = p.brk ? '' : (edits[i] ? runsHTML(edits[i]) : p.html) || '<br>';
-    return h + `<p data-i="${i}" class="${kind.filter(Boolean).join(' ')}">${shows}</p>`;
-  }, '');
+    const align = look.align !== 'START' ? ` style="text-align:${ALIGN_CSS[look.align]}"` : '';
+    return h + `<p data-i="${i}" class="${kind.filter(Boolean).join(' ')}"${align}${look.list === 'number' ? ` data-n="${counts[list]}"` : ''}>${shows}</p>`;
+  }, '');  emit('drawn'); // find and replace lights its finds up again (27-find.js)
 }
 
 function drawCount() {
@@ -185,6 +213,7 @@ $('#wDoc').onclick = (e) => {
 function editable(p) {
   p.contentEditable = 'true';
   p.focus();
+  if (editingP !== p) pickedWords = null; // words picked in another paragraph
   editingP = p;
   drawTools();
   p.addEventListener('blur', () => p.removeAttribute('contenteditable'), { once: true });
@@ -249,11 +278,13 @@ $('#wText').oninput = () => {
 
 /* ---------- Saving ---------- */
 
-// One list of changes for Google: the new text at the end first, then the changed and removed paragraphs from
-// the last to the first, so each change leaves the positions of the ones still to come as they were.
+// One list of changes for Google: the new text at the end first, then the lists (they don't move any text), then
+// the changed and removed paragraphs from the last to the first, so each change leaves the positions of the ones
+// still to come as they were.
 // A changed paragraph: its old text out, its new text in, its style, then the look of each of its runs.
 function saveRequests(draft) {
   const more = draft.more.trim() ? [{ insertText: { endOfSegmentLocation: {}, text: '\n' + draft.more.trim() } }] : [];
+  const lists = listRequests(draft);
   return Object.keys({ ...draft.edits, ...draft.styles, ...draft.gone })
     .map(Number)
     .sort((a, b) => b - a)
@@ -270,11 +301,35 @@ function saveRequests(draft) {
       const cut = runs && p.text ? [{ deleteContentRange: { range: { startIndex: p.start, endIndex: p.end - 1 } } }] : [];
       const put = text ? [{ insertText: { location: { index: p.start }, text } }] : [];
       const end = p.start + (runs ? text.length + 1 : p.end - p.start);
-      const style = draft.styles[i]
-        ? [{ updateParagraphStyle: { range: { startIndex: p.start, endIndex: end }, paragraphStyle: { namedStyleType: draft.styles[i] }, fields: 'namedStyleType' } }]
-        : [];
+      const st = draft.styles[i] || {};
+      const paragraphStyle = { ...(st.named && { namedStyleType: st.named }), ...(st.align && { alignment: st.align }) };
+      const fields = Object.keys(paragraphStyle).join(',');
+      const style = fields ? [{ updateParagraphStyle: { range: { startIndex: p.start, endIndex: end }, paragraphStyle, fields } }] : [];
       return list.concat(cut, put, style, runs ? runRequests(runs, p.start) : []);
-    }, more);
+    }, more.concat(lists));
+}
+
+// Paragraphs that join or leave a list. Paragraphs next to each other going into the same kind of list become one
+// list (so its numbers follow on).
+// shortcut: a paragraph added next to a list from Google Docs starts a list of its own. Upgrade: join that list.
+function listRequests(draft) {
+  // (the end goes back one place, off the very last line break of the Doc, which Google won't touch)
+  const range = (a, b) => ({ startIndex: writing.paras[a].start, endIndex: Math.max(writing.paras[b].end - 1, writing.paras[a].start + 1) });
+  const changes = Object.keys(draft.styles).map(Number).sort((a, b) => a - b).reduce((l, i) => {
+    const p = writing.paras[i];
+    const to = draft.styles[i].list;
+    if (to == null || !p || p.fixed || draft.gone[i] || to === p.list) return l;
+    const last = l[l.length - 1];
+    if (last && last.to === to && last.to2 === i - 1) last.to2 = i;
+    else l.push({ to, from: i, to2: i, had: p.list });
+    return l;
+  }, []);
+  return changes.reduce((l, c) => {
+    const out = c.had || writing.paras.slice(c.from, c.to2 + 1).some((p) => p.list) ? [{ deleteParagraphBullets: { range: range(c.from, c.to2) } }] : [];
+    const preset = c.to === 'number' ? 'NUMBERED_DECIMAL_ALPHA_ROMAN' : 'BULLET_DISC_CIRCLE_SQUARE';
+    const into = c.to ? [{ createParagraphBullets: { range: range(c.from, c.to2), bulletPreset: preset } }] : [];
+    return l.concat(out, into);
+  }, []);
 }
 
 $('#wSend').onclick = async () => {

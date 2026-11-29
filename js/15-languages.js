@@ -55,7 +55,7 @@ function tr(text) {
 }
 
 // Book titles, notes and anything typed by you stay as they are
-const MINE = '.spine b, .btitle, .bt, .notes, .ctx, #wTitle, textarea, script, style';
+const MINE = '.spine b, .btitle, .bt, .notes, .ctx, #wTitle, #kTitle, .kcard span, .chip, .chap span, textarea, script, style';
 const ATTRS = ['placeholder', 'aria-label', 'title', 'label'];
 
 function translate(root) {

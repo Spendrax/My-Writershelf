@@ -69,7 +69,8 @@ async function refreshBook(b, counts = true, force = false) {
   b.docTime = meta.modifiedTime;
   if (!counts || !since || n === (b.words || 0)) return setWords(b, n, counts);
   // if the earlier versions can't be read, all the new words go on the day of the last change
-  await spreadWords(b, n, since).catch(() => setWords(b, n, true, dayOf(new Date(meta.modifiedTime))));
+  const when = new Date(meta.modifiedTime);
+  await spreadWords(b, n, since).catch(() => setWords(b, n, true, dayOf(when), when.getHours()));
 }
 
 /* ---------- Words on the day they were written ---------- */
@@ -106,9 +107,10 @@ async function spreadWords(b, n, since) {
       signal: AbortSignal.timeout(20000),
     });
     if (!r.ok) throw new Error('version ' + r.status);
-    setWords(b, countWords(await r.text()), true, day);
+    setWords(b, countWords(await r.text()), true, day, new Date(lastOfDay.get(day).modifiedTime).getHours());
   }
-  setWords(b, n, true, days[days.length - 1] || today());
+  const last = lastOfDay.get(days[days.length - 1]);
+  setWords(b, n, true, days[days.length - 1] || today(), last ? new Date(last.modifiedTime).getHours() : undefined);
 }
 
 let refreshing = false;

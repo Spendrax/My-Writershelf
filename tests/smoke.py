@@ -93,11 +93,11 @@ with sync_playwright() as p:
     pg.click('.spine'); pg.click('[data-do=edit]'); pg.fill('[name=words]', '9520'); pg.click('#fEdit .btn.primary')
     assert pg.evaluate('[wroteToday(), streak(), bestStreak()]') == [520, 1, 1], 'goal of 500 reached today'
     assert 'happy' in pg.get_attribute('#pet', 'class')
-    pg.click('.dots [data-k="-1"]'); pg.wait_for_timeout(500)
+    pg.click('.dots [data-k="-1"]'); pg.wait_for_timeout(1200)
     pg.click('[data-g="50"]'); assert pg.evaluate('[set.goal, streak()]') == [550, 1], 'raising the goal keeps today earned'
-    pg.click('.dots [data-k="1"]'); pg.wait_for_timeout(500)
+    pg.click('.dots [data-k="1"]'); pg.wait_for_timeout(1200)
     assert pg.inner_text('#statsBody .kpi b') == '9,520'
-    pg.click('.dots [data-k="0"]'); pg.wait_for_timeout(500)
+    pg.click('.dots [data-k="0"]'); pg.wait_for_timeout(1200)
     saved = pg.evaluate('JSON.stringify(backupData())')
     pg.click('.spine'); pg.click('[data-do=edit]'); pg.once('dialog', lambda d: d.accept()); pg.click('#eDel')
     assert pg.evaluate('books.length') == 0
@@ -171,7 +171,7 @@ with sync_playwright() as p:
     r = pg.evaluate("(r => [r.x + 38, r.y + 40])(pet.getBoundingClientRect())")
     m.move(r[0], r[1]); m.down(); m.move(380, r[1] - 60, steps=6); pg.wait_for_timeout(900); m.up(); pg.wait_for_timeout(600)
     assert pg.evaluate("[where.wall, view, pet.parentElement === $('#view-stats .floor')]") == [1, 'stats', True]
-    pg.click('.dots [data-k="0"]'); pg.wait_for_timeout(500); pg.evaluate('petGo(0)')
+    pg.click('.dots [data-k="0"]'); pg.wait_for_timeout(1200); pg.evaluate('petGo(0)')
     pg.wait_for_function("where.wall === 0 && !pet.classList.contains('walk')", timeout=20000)
     # the buddy walks off the attic and comes in on the Stats wall's floor; the three floors are the same floor
     pg.evaluate('petGo(1)'); pg.wait_for_function("pet.parentElement === $('#view-stats .floor') && !pet.classList.contains('walk')", timeout=20000)
@@ -286,24 +286,67 @@ with sync_playwright() as p:
     pg.evaluate("(p => { const r = document.createRange(); r.setStart(p.firstChild, 0); r.setEnd(p.firstChild, 7); getSelection().removeAllRanges(); getSelection().addRange(r) })($('#wDoc p[data-i=\"0\"]'))")
     pg.click('#wTools [data-look="bold"]'); pg.select_option('#wStyle', 'HEADING_2')
     d = pg.evaluate("load('ws.draft.b1')")
-    assert d['edits']['0'] == [{'t': 'Chapter', 'b': True}, {'t': ' 1'}] and d['styles']['0'] == 'HEADING_2', d
+    assert d['edits']['0'] == [{'t': 'Chapter', 'b': True}, {'t': ' 1'}] and d['styles']['0'] == {'named': 'HEADING_2'}, d
     pg.click('#wSend'); pg.wait_for_timeout(800)
     last = doc['sent'][-1]
-    assert {'updateTextStyle': {'range': {'startIndex': 1, 'endIndex': 8}, 'textStyle': {'bold': True, 'italic': False, 'underline': False, 'strikethrough': False}, 'fields': 'bold,italic,underline,strikethrough,fontSize,weightedFontFamily'}} in last
+    assert {'updateTextStyle': {'range': {'startIndex': 1, 'endIndex': 8}, 'textStyle': {'bold': True, 'italic': False, 'underline': False, 'strikethrough': False}, 'fields': 'bold,italic,underline,strikethrough,fontSize,weightedFontFamily,foregroundColor,link'}} in last
     assert any(r.get('updateParagraphStyle', {}).get('paragraphStyle') == {'namedStyleType': 'HEADING_2'} for r in last)
     assert doc['paras'][0] == 'Chapter 1'
     # text size and font: picked from the menus for the selected words
-    pg.wait_for_timeout(500); pg.click('#wDoc p[data-i="0"]')
+    pg.wait_for_function("writing.rev === '%s' && $('#wDoc p[data-i=\"0\"]')" % doc['rev']); pg.wait_for_timeout(300); pg.click('#wDoc p[data-i="0"]')
     pg.evaluate("(p => { const r = document.createRange(); r.setStart(p.firstChild, 0); r.setEnd(p.firstChild, 7); getSelection().removeAllRanges(); getSelection().addRange(r) })($('#wDoc p[data-i=\"0\"]'))")
-    pg.select_option('#wSize', '18')
+    pg.wait_for_timeout(150); pg.select_option('#wSize', '18')  # (a moment for the app to see the selection)
     pg.evaluate("(p => { const t = p.querySelector('font,span').firstChild; const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 7); getSelection().removeAllRanges(); getSelection().addRange(r) })($('#wDoc p[data-i=\"0\"]'))")
-    pg.select_option('#wFont', 'Lora')
+    pg.wait_for_timeout(150); pg.select_option('#wFont', 'Lora')
     d = pg.evaluate("load('ws.draft.b1')")
     assert d['edits']['0'] == [{'t': 'Chapter', 'z': 18, 'f': 'Lora'}, {'t': ' 1'}], d
     assert pg.evaluate("$('#wSize').value + '/' + $('#wFont').value") == '18/Lora'
     pg.click('#wSend'); pg.wait_for_timeout(800)
     sent = [r['updateTextStyle']['textStyle'] for r in doc['sent'][-1] if 'updateTextStyle' in r]
     assert sent[0]['fontSize'] == {'magnitude': 18, 'unit': 'PT'} and sent[0]['weightedFontFamily'] == {'fontFamily': 'Lora'} and 'fontSize' not in sent[1], sent
+    # colour, link, numbered list and alignment, all sent to Google; the lists before any text changes
+    sel = lambda i, a, b: pg.evaluate("(p => { const t = [...p.childNodes].find(n => n.nodeType === 3); const r = document.createRange(); r.setStart(t, %d); r.setEnd(t, %d); getSelection().removeAllRanges(); getSelection().addRange(r) })($('#wDoc p[data-i=\"%d\"]'))" % (a, b, i)) or pg.wait_for_timeout(150)
+    pg.wait_for_function("writing.rev === '%s' && $('#wDoc p[data-i=\"1\"]')" % doc['rev']); pg.wait_for_timeout(300)
+    pg.click('#wDoc p[data-i="1"]'); sel(1, 0, 4); pg.select_option('#wColour', '#cc0000')
+    pg.evaluate("window.prompt = () => 'example.com'"); sel(1, 1, 5); pg.click('#wTools [data-cmd="link"]')  # (1–5: in the text left after the coloured word)
+    pg.click('#wTools [data-list="number"]'); pg.select_option('#wAlign', 'CENTER')
+    d = pg.evaluate("load('ws.draft.b1')")
+    assert d['edits']['1'][:3] == [{'t': 'word', 'c': '#cc0000'}, {'t': ' '}, {'t': 'word', 'l': 'https://example.com'}], d['edits']['1'][:3]
+    assert d['styles']['1'] == {'list': 'number', 'align': 'CENTER'}, d['styles']
+    assert pg.evaluate("[$('#wDoc p[data-i=\"1\"]').className.includes('li-number'), $('#wDoc p[data-i=\"1\"]').dataset.n, $('#wDoc p[data-i=\"1\"]').style.textAlign]") == [True, '1', 'center']
+    pg.click('#wSend'); pg.wait_for_timeout(800)
+    last = doc['sent'][-1]; kinds = [list(r)[0] for r in last]
+    assert last[kinds.index('createParagraphBullets')]['createParagraphBullets']['bulletPreset'] == 'NUMBERED_DECIMAL_ALPHA_ROMAN' and kinds.index('createParagraphBullets') < kinds.index('deleteContentRange'), kinds
+    assert any(r.get('updateParagraphStyle', {}).get('paragraphStyle') == {'alignment': 'CENTER'} for r in last)
+    looks = [r['updateTextStyle']['textStyle'] for r in last if 'updateTextStyle' in r]
+    assert looks[0]['foregroundColor'] == {'color': {'rgbColor': {'red': 0.8, 'green': 0, 'blue': 0}}} and looks[2]['link'] == {'url': 'https://example.com'}, looks[:3]
+    # find and replace: every "word" becomes "term", keeping its look
+    pg.wait_for_function("writing.rev === '%s' && $('#wDoc p[data-i=\"1\"]')" % doc['rev']); pg.wait_for_timeout(300)
+    pg.click('#wFindBtn'); pg.fill('#fText', 'word')
+    assert pg.text_content('#fCount').startswith('1 / '), pg.text_content('#fCount')
+    pg.fill('#fWith', 'term'); pg.click('#fAll')
+    d = pg.evaluate("load('ws.draft.b1')")
+    assert 'word' not in ''.join(r['t'] for r in d['edits']['1']) and 'term again' in d['edits']['1'][-1]['t'], d['edits']['1'][:3]
+    assert pg.evaluate("spliceRuns([{t: 'a word', b: true}, {t: ' b'}], 2, 4, 'term')") == [{'t': 'a term', 'b': True}, {'t': ' b'}], 'the new words keep the look'
+    assert pg.text_content('#fCount') == '0'
+    pg.click('#wFindBtn'); pg.evaluate("localStorage.removeItem('ws.draft.b1')")
+    # the page: bigger text, light page, focus mode
+    pg.click('#wView [data-z="0.1"]'); pg.click('#wPaper'); pg.click('#wFocus')
+    assert pg.evaluate("[set.page.z, $('#wDoc').classList.contains('paper'), $('#dlgWrite').classList.contains('focus')]") == [1.1, True, True]
+    pg.click('#wFocus'); pg.click('#wPaper')
+    # characters & notes
+    pg.click('#wCards'); pg.click('#kAdd'); pg.fill('#kName', 'Mara'); pg.fill('#kText', 'The heroine'); pg.click('#kForm .btn.primary')
+    assert pg.evaluate("[byId('b1').cards[0].name, byId('b1').cards[0].kind, $$('#kList .kcard').length]") == ['Mara', 'character', 1]
+    pg.click('#dlgCards [data-close]')
+    # book stats, writing hours, and the e-book
+    assert 'Words per sentence' in pg.evaluate("bookStatsHTML(byId('b1'), writing.paras)")
+    assert pg.evaluate("Object.values(set.hours || {}).reduce((a, b) => a + b, 0)") > 0
+    with pg.expect_download() as dl: pg.evaluate("exportEpub(byId('b1'))")
+    dl.value.save_as('/tmp/book.epub')
+    import zipfile
+    z = zipfile.ZipFile('/tmp/book.epub')
+    assert z.namelist()[0] == 'mimetype' and z.read('mimetype') == b'application/epub+zip' and z.testzip() is None
+    assert 'OEBPS/book.opf' in z.namelist() and 'Chapter' in z.read('OEBPS/c0.xhtml').decode(), z.namelist()
     pg.click('#dlgWrite [data-close]')
     # the chapters on the book card, and opening the book at one
     pg.click('.spine'); pg.wait_for_selector('.chap')

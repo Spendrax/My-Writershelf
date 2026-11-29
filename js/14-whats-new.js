@@ -5,6 +5,17 @@
 
 const NEWS = [
   {
+    v: '1.12',
+    items: [
+      '\u{1F58C} More Google Docs tools: colours, links, bullet and numbered lists, alignment, undo and redo',
+      '\u{1F50D} Find and replace in the whole book',
+      '\u26F6 Focus mode, bigger or smaller text, and a light page to write on',
+      '\u{1F5C2} Characters & notes: cards for your characters, places and ideas, with pictures',
+      '\u{1F4CA} Book stats (reading time, pages, your most-used words) and your best writing hours',
+      '\u2B07 Download a book as text or as an e-book (EPUB)',
+    ],
+  },
+  {
     v: '1.11',
     items: ['\u{1F520} Text size and font: select words, then pick from the Size and Font menus above the text'],
   },

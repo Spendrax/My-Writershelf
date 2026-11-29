@@ -72,6 +72,25 @@
 <!-- A book's card -->
 <dialog id="dlgBook" class="sheet"><div id="bBody"></div></dialog>
 
+<!-- Characters & notes: a book's cards (js/29-cards.js) -->
+<dialog id="dlgCards" class="sheet">
+  <div class="sheet-h"><h2 id="kTitle">Characters &amp; notes</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div id="kShow">
+    <div id="kFilter" class="seg"></div>
+    <div id="kList" class="cardlist"></div>
+    <button id="kAdd" class="btn primary wide">+ New card</button>
+  </div>
+  <form id="kForm" hidden>
+    <div id="kKind" class="seg"></div>
+    <label>Name<input id="kName" maxlength="80" required></label>
+    <label>Notes<textarea id="kText" rows="6" placeholder="Looks, personality, what happens to them…"></textarea></label>
+    <div class="kpic"><img id="kPic" alt=""><label class="btn ghost">🖼 Picture<input id="kFile" type="file" accept="image/*" hidden></label><button type="button" id="kNoPic" class="btn ghost">Remove picture</button></div>
+    <button class="btn primary wide">Save</button>
+    <button type="button" id="kDel" class="btn ghost wide">Delete this card</button>
+    <button type="button" id="kBack" class="btn ghost wide">Back</button>
+  </form>
+</dialog>
+
 <!-- Add / edit form -->
 <dialog id="dlgEdit" class="sheet">
   <form id="fEdit">
@@ -94,7 +113,18 @@
 
 <!-- Open and write: the whole Google Doc — tap a paragraph to change it, keep writing at the bottom (10-write.js) -->
 <dialog id="dlgWrite" class="sheet write">
-  <div class="sheet-h"><h2 id="wTitle"></h2><div id="peek" class="peek" aria-hidden="true"><span class="bubble"></span><div class="pv"></div></div><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-h"><h2 id="wTitle"></h2><div id="peek" class="peek" aria-hidden="true"><span class="bubble"></span><div class="pv"></div></div><div id="wView" class="wview" role="toolbar" aria-label="Page">
+    <button type="button" id="wFindBtn" aria-label="Find and replace">🔍</button>
+    <button type="button" data-z="-0.1" aria-label="Smaller text">A−</button>
+    <button type="button" data-z="0.1" aria-label="Bigger text">A+</button>
+    <button type="button" id="wPaper" aria-label="Light page">◐</button>
+    <button type="button" id="wFocus" aria-label="Focus mode">⛶</button>
+    <button type="button" id="wCards" aria-label="Characters and notes">🗂</button>
+  </div><button class="x" data-close aria-label="Close">✕</button></div>
+  <div id="wFind" class="find" hidden>
+    <div><input id="fText" type="search" placeholder="Find" aria-label="Find" autocomplete="off"><span id="fCount" class="dim small"></span><button type="button" data-go="-1" aria-label="Previous">↑</button><button type="button" data-go="1" aria-label="Next">↓</button></div>
+    <div><input id="fWith" placeholder="Replace with" aria-label="Replace with" autocomplete="off"><button type="button" id="fOne">Replace</button><button type="button" id="fAll">Replace all</button></div>
+  </div>
   <div id="wTools" class="tools" role="toolbar" aria-label="Formatting"></div>
   <div id="wDoc" class="ctx"></div>
   <textarea id="wText" rows="5" placeholder="Keep writing…"></textarea>
@@ -183,5 +213,10 @@
 <script src="js/24-prompts.js"></script>
 <script src="js/25-reminder.js"></script>
 <script src="js/26-format.js"></script>
+<script src="js/27-find.js"></script>
+<script src="js/28-page.js"></script>
+<script src="js/29-cards.js"></script>
+<script src="js/30-book-stats.js"></script>
+<script src="js/31-export.js"></script>
 </body>
 </html>

@@ -24,6 +24,8 @@ function openBook(id) {
            <div id="bChapters" class="chapters"></div>`
         : ''
     }
+    <button class="btn ghost wide" data-do="cards"><span>🗂 Characters &amp; notes</span>${b.cards?.length ? ` <small>${b.cards.length}</small>` : ''}</button>
+    ${b.doc ? '<div class="row2"><button class="btn ghost" data-do="txt">⬇ Text (.txt)</button><button class="btn ghost" data-do="epub">⬇ E-book (.epub)</button></div><div id="bStats"></div>' : ''}
     <button class="btn ghost wide" data-do="edit">Edit</button>`;
   $('#bBody').dataset.id = id;
   if (!$('#dlgBook').open) $('#dlgBook').showModal();
@@ -52,6 +54,7 @@ async function drawChapters(b) {
     return (box.innerHTML = '');
   }
   if ($('#bBody').dataset.id !== b.id) return; // another book was opened meanwhile
+  $('#bStats').innerHTML = bookStatsHTML(b, doc.paras); // 30-book-stats.js
   const list = chaptersOf(doc.paras);
   if (!list.length) return (box.innerHTML = '');
   const top = list.reduce((m, c) => Math.min(m, c.lvl || 1), 9); // the biggest heading level used
@@ -84,6 +87,9 @@ $('#bBody').onclick = async (e) => {
     return openWrite(b, +chap.dataset.at);
   }
   if (!what || !b) return;
+  if (what === 'cards') return openCards(b); // 29-cards.js, on top of the book card
+  if (what === 'txt') return exportText(b); // 31-export.js
+  if (what === 'epub') return exportEpub(b);
   if (what === 'refresh') {
     try {
       await refreshBook(b, true, true);

@@ -121,6 +121,7 @@ function drawStats() {
     </div>
     <div class="card"><h3>Last 14 days</h3><div class="dist">${days.reduce((h, d) => h + `<div><i class="${d.hit ? 'hit' : ''}" style="height:${(d.words / top) * 60}px" title="${num(d.words)}"></i>${+d.day.slice(8)}</div>`, '')}</div></div>
     ${calendarCard()}
+    ${typeof hoursCard === 'function' ? hoursCard() : '' /* 30-book-stats.js, loaded later */}
     <div class="card"><h3>Medals</h3><div class="medals">${MEDALS.reduce((h, m) => h + `<div class="medal${hasMedal(m) || m.test(s) ? ' got' : ''}"><i>${m.icon}</i><span>${m.name}</span><small>🎩 ${HATS[m.hat].name} · ${m.deco}</small></div>`, '')}</div></div>`;
 }
 

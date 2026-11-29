@@ -275,7 +275,7 @@ dialog.write[open] {
 }
 /* bigger, not bold: in Google Docs, bold is its own choice (the B button) */
 #wDoc p.h {
-  font-size: 19px;
+  font-size: 1.27em;
 }
 #wDoc p.fixed {
   color: var(--dim);
@@ -418,8 +418,10 @@ label.check input {
 /* ---------- Formatting toolbar in Open and write (js/26-format.js) ---------- */
 .tools {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: 6px;
+  overflow-x: auto; /* one row that scrolls sideways, so the page keeps its room */
+  scrollbar-width: none;
   margin-bottom: 8px;
 }
 .tools button {
@@ -438,9 +440,199 @@ label.check input {
   background: var(--led);
   color: #1c130b;
 }
+.tools button {
+  flex: none;
+}
 .tools select {
-  flex: 1 1 28%;
-  min-width: 0;
+  flex: none;
+  width: 112px;
   height: 34px;
   padding: 0 8px;
+}
+/* lists in Open and write: a bullet or the paragraph's number before it */
+#wDoc p.li-bullet,
+#wDoc p.li-number {
+  position: relative;
+  padding-left: 1.7em;
+}
+#wDoc p.li-bullet::before,
+#wDoc p.li-number::before {
+  position: absolute;
+  left: 0.3em;
+  content: '•';
+}
+#wDoc p.li-number::before {
+  content: attr(data-n) '.';
+}
+#wDoc a {
+  color: inherit;
+}
+
+/* ---------- The page in Open and write: text size, light page, focus mode, find (js/27-find.js, 28-page.js) ---------- */
+#wDoc {
+  font-size: calc(15px * var(--wz, 1));
+}
+#wDoc.paper {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f7f0e1;
+  color: #2b2118;
+}
+/* the page buttons, in the sheet's top bar */
+.wview {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+.wview button {
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--ink);
+  font: 14px system-ui, sans-serif;
+}
+.wview button.on {
+  background: #ffffff18;
+}
+#wTitle {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.find {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.find div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+}
+.find button {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #ffffff10;
+  color: var(--ink);
+}
+::highlight(ws-find) {
+  background: #ffd76b55;
+}
+::highlight(ws-here) {
+  background: #ffb347;
+  color: #1c130b;
+}
+dialog.write.focus[open] {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  animation: none;
+}
+dialog.write.focus #peek,
+dialog.write.focus #wTitle,
+dialog.write.focus > p.dim.small:last-child {
+  display: none;
+}
+dialog.write.focus #wDoc {
+  padding-left: 6%;
+  padding-right: 6%;
+  scroll-padding: 40vh 0;
+}
+dialog.write.focus #wText {
+  flex: 0 0 auto;
+}
+
+/* ---------- Characters & notes (js/29-cards.js), book stats (30), downloads (31) ---------- */
+.cardlist {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.kcard {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #ffffff0d;
+  color: var(--ink);
+  text-align: left;
+}
+.kcard img,
+.kcard i {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-style: normal;
+  background: #ffffff10;
+}
+.kcard span {
+  display: grid;
+  min-width: 0;
+}
+.kcard small {
+  overflow: hidden;
+  color: var(--dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kpic {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.kpic img {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+#kForm .seg,
+#kShow .seg {
+  flex-wrap: wrap;
+}
+.row2 {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.row2 .btn {
+  flex: 1;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #ffffff12;
+  font-size: 13px;
+}
+.kpis.small .kpi {
+  padding: 8px 10px;
+}
+.kpis.small .kpi b {
+  font-size: 18px;
+}
+.kpis.small .kpi span {
+  font-size: 12px;
 }
