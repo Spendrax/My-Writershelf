@@ -53,6 +53,14 @@ Live at https://spendrax.github.io/My-Writershelf/
 | `js/28-page.js` | Text size, light page and focus mode while writing |
 | `js/29-cards.js` | Characters & notes: cards for each book's characters, places and ideas |
 | `js/30-book-stats.js` | Book stats on the book card, and your writing hours on the stats wall |
+| `js/32-speech.js` | Read aloud and dictation while writing |
+| `js/33-grammar.js` | Spelling and grammar check (LanguageTool) |
+| `js/34-comments.js` | The Doc's Google Docs comments: read, reply, resolve |
+| `js/35-history.js` | A paragraph's older versions, from the Doc's history |
+| `js/36-plot.js` | The plot board and the timeline in a book's notes |
+| `js/37-deadline.js` | A book's deadline: words a day and when you'd finish |
+| `js/38-share.js` | A picture of a book's progress, to share |
+| `js/39-names.js` | Name ideas for characters and places |
 | `tools/draw-icon.py` | Draws the three app icons (the page and the quill) |
 | `js/31-export.js` | Downloading a book as text or as an e-book (EPUB, made in the phone) |
 | `js/15-languages.js`, `js/lang/` | The app in French, Spanish, Haitian Creole, Portuguese, German, Italian |

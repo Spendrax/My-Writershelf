@@ -23,6 +23,7 @@ function openEdit(b) {
   fEdit.words.readOnly = !!editing.doc;
   $('#eDocHint').hidden = !editing.doc;
   fEdit.target.value = editing.target || '';
+  fEdit.by.value = editing.by || ''; // the deadline (37-deadline.js)
   fEdit.notes.value = editing.notes || '';
   mark($('#eStatus'), 's', editing.status);
   mark($('#eColor'), 'c', editing.color);
@@ -38,6 +39,7 @@ fEdit.onsubmit = (e) => {
   const isNew = !byId(editing.id);
   editing.title = fEdit.title.value.trim();
   editing.target = Math.max(0, Math.round(+fEdit.target.value || 0));
+  editing.by = fEdit.by.value;
   editing.notes = fEdit.notes.value.trim();
   // words typed here: a new book's words were written before today, later changes count for today
   if (!editing.doc) setWords(editing, Math.max(0, Math.round(+fEdit.words.value || 0)), !isNew);

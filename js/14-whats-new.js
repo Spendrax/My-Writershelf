@@ -5,6 +5,18 @@
 
 const NEWS = [
   {
+    v: '1.13',
+    items: [
+      '\u{1F50A} Read aloud and \u{1F3A4} dictation while you write',
+      '\u2713 Spelling and grammar check, with suggestions to tap',
+      '\u{1F4AC} Your Google Docs comments: read, reply and resolve them',
+      '\u{1F558} Paragraph history: bring back an older version of a paragraph',
+      '\u{1F9ED} A plot board and a \u23F3 timeline in each book\u2019s notes',
+      '\u{1F3AF} Deadlines: finish your word goal by a date, with the words you need each day',
+      '\u{1F4E4} Share a picture of your progress, and \u{1F3B2} name ideas for characters and places',
+    ],
+  },
+  {
     v: '1.12',
     items: [
       '\u{1F58C} More Google Docs tools: colours, links, bullet and numbered lists, alignment, undo and redo',

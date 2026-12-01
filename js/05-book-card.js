@@ -13,6 +13,7 @@ function openBook(id) {
     <span class="pill" style="--sc:${st.color}">${st.label}</span>
     <p class="bwords"><b>${num(b.words)}</b> <span class="dim">${b.target ? `/ ${num(b.target)} words` : 'words'}</span></p>
     ${b.target ? `<div class="meter"><i style="width:${pct(b)}%"></i></div><p class="dim small">${left ? `${pct(b)}% · ${num(left)} words left` : 'Word goal reached!'}</p>` : ''}
+    ${deadlineHTML(b) /* 37-deadline.js */}
     ${b.notes ? `<p class="notes">${esc(b.notes)}</p>` : ''}
     <p class="dim small move-h">Move to</p>
     <div class="seg move">${SHELVES.reduce((h, s) => h + `<button data-shelf="${s.id}"${shelfOf(b) === s ? ' class="on"' : ''}>${s.name}</button>`, '')}</div>
@@ -24,7 +25,8 @@ function openBook(id) {
            <div id="bChapters" class="chapters"></div>`
         : ''
     }
-    <button class="btn ghost wide" data-do="cards"><span>🗂 Characters &amp; notes</span>${b.cards?.length ? ` <small>${b.cards.length}</small>` : ''}</button>
+    <button class="btn ghost wide" data-do="share">📤 Share my progress</button>
+    <button class="btn ghost wide" data-do="cards"><span>🗂 Notes, plot &amp; timeline</span>${b.cards?.length ? ` <small>${b.cards.length}</small>` : ''}</button>
     ${b.doc ? '<div class="row2"><button class="btn ghost" data-do="txt">⬇ Text (.txt)</button><button class="btn ghost" data-do="epub">⬇ E-book (.epub)</button></div><div id="bStats"></div>' : ''}
     <button class="btn ghost wide" data-do="edit">Edit</button>`;
   $('#bBody').dataset.id = id;
@@ -88,6 +90,7 @@ $('#bBody').onclick = async (e) => {
   }
   if (!what || !b) return;
   if (what === 'cards') return openCards(b); // 29-cards.js, on top of the book card
+  if (what === 'share') return shareProgress(b); // 38-share.js
   if (what === 'txt') return exportText(b); // 31-export.js
   if (what === 'epub') return exportEpub(b);
   if (what === 'refresh') {

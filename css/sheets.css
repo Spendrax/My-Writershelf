@@ -636,3 +636,161 @@ dialog.write.focus #wText {
 .kpis.small .kpi span {
   font-size: 12px;
 }
+
+/* ---------- Read aloud (js/32), spelling check (33), comments (34), history (35) ---------- */
+#wDoc p.reading {
+  border-radius: 6px;
+  background: #ffc56b22;
+}
+::highlight(ws-check) {
+  text-decoration: underline wavy #ff7a6b;
+  text-decoration-skip-ink: none;
+}
+.check {
+  flex: none;
+  max-height: 30vh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.check p {
+  margin: 0 0 6px;
+}
+.check button,
+.comment button.quote {
+  margin: 0 6px 6px 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #ffffff14;
+  color: var(--ink);
+}
+.issue + .issue {
+  padding-top: 6px;
+  border-top: 1px solid #ffffff12;
+}
+#wComments small {
+  margin-left: 1px;
+  font-size: 11px;
+  vertical-align: super;
+}
+.comment,
+.version {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff0d;
+}
+.comment.done {
+  opacity: 0.6;
+}
+.comment button.quote {
+  display: block;
+  font-style: italic;
+  text-align: left;
+}
+.comment p,
+.version p {
+  margin: 4px 0;
+}
+.comment .reply {
+  padding-left: 10px;
+  border-left: 2px solid #ffffff22;
+}
+.comment .row2 input {
+  flex: 2;
+}
+.check-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------- Plot board and timeline (js/36), deadlines (37), name ideas (39) ---------- */
+.tabs {
+  margin-bottom: 10px;
+}
+.scene,
+.event {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.scene.done .what b {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.scene input {
+  width: 22px;
+  height: 22px;
+}
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  text-align: left;
+}
+.what small {
+  overflow: hidden;
+  color: var(--dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.moves {
+  display: flex;
+  gap: 2px;
+}
+.moves button {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #ffffff10;
+  color: var(--ink);
+}
+.moves button:disabled {
+  opacity: 0.3;
+}
+.timeline {
+  position: relative;
+  margin-left: 8px;
+  padding-left: 14px;
+  border-left: 2px solid #ffc56b66;
+}
+.event {
+  position: relative;
+}
+.event > i {
+  position: absolute;
+  left: -21px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffc56b;
+}
+.deadline {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffc56b14;
+}
+.deadline.late {
+  background: #ff7a6b14;
+}
+.deadline p {
+  margin: 2px 0;
+}
+.names .chip {
+  border: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+#kNameBox .seg {
+  flex-wrap: wrap;
+  margin: 8px 0;
+}

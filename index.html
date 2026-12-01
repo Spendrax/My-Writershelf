@@ -72,13 +72,32 @@
 <!-- A book's card -->
 <dialog id="dlgBook" class="sheet"><div id="bBody"></div></dialog>
 
+<!-- The Doc's comments (js/34-comments.js) -->
+<dialog id="dlgComments" class="sheet">
+  <div class="sheet-h"><h2>Comments</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <label class="check-row"><input type="checkbox" id="cResolved"> Show resolved comments</label>
+  <div id="cList"></div>
+</dialog>
+
+<!-- A paragraph's older versions (js/35-history.js) -->
+<dialog id="dlgHistory" class="sheet">
+  <div class="sheet-h"><h2>Paragraph history</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <p class="dim small">Older versions of this paragraph, from Google Docs’ history. Bring one back to keep writing from it.</p>
+  <div id="hList"></div>
+</dialog>
+
 <!-- Characters & notes: a book's cards (js/29-cards.js) -->
 <dialog id="dlgCards" class="sheet">
-  <div class="sheet-h"><h2 id="kTitle">Characters &amp; notes</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-h"><h2 id="kTitle">Notes, plot &amp; timeline</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div id="kTabs" class="seg tabs"><button data-tab="cards" class="on">🗂 Notes</button><button data-tab="plot">🧭 Plot</button><button data-tab="time">⏳ Timeline</button></div>
+  <div id="pShow" hidden></div>
+  <form id="pForm" hidden></form>
   <div id="kShow">
     <div id="kFilter" class="seg"></div>
     <div id="kList" class="cardlist"></div>
     <button id="kAdd" class="btn primary wide">+ New card</button>
+    <button id="kNames" class="btn ghost wide">🎲 Name ideas</button>
+    <div id="kNameBox" hidden></div>
   </div>
   <form id="kForm" hidden>
     <div id="kKind" class="seg"></div>
@@ -102,6 +121,7 @@
       <label>Word goal for the book<input name="target" type="number" min="0" step="1000" inputmode="numeric"></label>
     </div>
     <p class="dim small" id="eDocHint" hidden>Words are counted from Google Docs.</p>
+    <label>Finish the word goal by (optional)<input name="by" type="date"></label>
     <label>Spine colour</label><div class="swatches" id="eColor"></div>
     <label>Notes<textarea name="notes" rows="4" placeholder="Ideas, what happens next…"></textarea></label>
     <div class="actions">
@@ -119,13 +139,15 @@
     <button type="button" data-z="0.1" aria-label="Bigger text">A+</button>
     <button type="button" id="wPaper" aria-label="Light page">◐</button>
     <button type="button" id="wFocus" aria-label="Focus mode">⛶</button>
-    <button type="button" id="wCards" aria-label="Characters and notes">🗂</button>
+    <button type="button" id="wCards" aria-label="Notes, plot and timeline">🗂</button>
+    <button type="button" id="wComments" aria-label="Comments" hidden>💬<small id="wCommentsN"></small></button>
   </div><button class="x" data-close aria-label="Close">✕</button></div>
   <div id="wFind" class="find" hidden>
     <div><input id="fText" type="search" placeholder="Find" aria-label="Find" autocomplete="off"><span id="fCount" class="dim small"></span><button type="button" data-go="-1" aria-label="Previous">↑</button><button type="button" data-go="1" aria-label="Next">↓</button></div>
     <div><input id="fWith" placeholder="Replace with" aria-label="Replace with" autocomplete="off"><button type="button" id="fOne">Replace</button><button type="button" id="fAll">Replace all</button></div>
   </div>
   <div id="wTools" class="tools" role="toolbar" aria-label="Formatting"></div>
+  <div id="wCheck" class="check" hidden></div>
   <div id="wDoc" class="ctx"></div>
   <textarea id="wText" rows="5" placeholder="Keep writing…"></textarea>
   <p class="dim small" id="wCount"></p>
@@ -218,5 +240,13 @@
 <script src="js/29-cards.js"></script>
 <script src="js/30-book-stats.js"></script>
 <script src="js/31-export.js"></script>
+<script src="js/32-speech.js"></script>
+<script src="js/33-grammar.js"></script>
+<script src="js/34-comments.js"></script>
+<script src="js/35-history.js"></script>
+<script src="js/36-plot.js"></script>
+<script src="js/37-deadline.js"></script>
+<script src="js/38-share.js"></script>
+<script src="js/39-names.js"></script>
 </body>
 </html>

@@ -10,12 +10,14 @@ let cardEdit = null; // the card in the form ({} for a new one)
 
 function openCards(b) {
   cardsOf = b;
-  $('#kTitle').textContent = `${b.title}: ${tr('Characters & notes')}`;
+  $('#kTitle').textContent = b.title;
+  showTab('cards'); // 36-plot.js: the notes cards first
   showList();
   if (!$('#dlgCards').open) $('#dlgCards').showModal();
 }
 
 function showList() {
+  if (!$('#kTabs .on[data-tab="cards"]')) return; // another tab is shown
   $('#kShow').hidden = false;
   $('#kForm').hidden = true;
   const cards = cardsOf.cards || [];

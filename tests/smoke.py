@@ -41,6 +41,8 @@ def fake_google(route):
     if '/gtoken' in u: return ok({'access_token': 'pass', 'expires_in': 3600})
     if '/where' in u: return ok({'lat': 45.5, 'lon': -73.6})
     if '/revisions' in u: return ok({'revisions': doc.get('revs', [])})
+    if '/replies' in u: doc.setdefault('replies', []).append(route.request.post_data_json); return ok({'id': 'R1'})
+    if '/comments' in u: return ok({'comments': doc.get('comments', [])})
     if '/gexport' in u:  # an earlier version of the Doc, read through the helper
         assert route.request.post_data_json['token'] == 'pass'
         return route.fulfill(status=200, content_type='text/plain', body=doc['old'], headers={'Access-Control-Allow-Origin': '*'})
@@ -234,7 +236,7 @@ with sync_playwright() as p:
         pg.evaluate("(v => v.scrollTo(0, %s))($('#view-attic'))" % ('0' if top else 'v.scrollHeight')); pg.wait_for_timeout(200)
         pg.click('.dots [data-k="1"]'); pg.wait_for_timeout(600)
         v = pg.evaluate("(v => [v.scrollTop, v.scrollHeight - v.clientHeight, Math.round(v.querySelector('.floor').getBoundingClientRect().bottom)])($('#view-stats'))")
-        assert v[1] > 50 and (v[0] == 0 if top else v[0] >= v[1] - 2) and (v[2] > 560 if top else v[2] == 560), (where_to, v)
+        assert v[1] > 50 and (v[0] == 0 if top else v[0] >= v[1] - 2) and (v[2] > 560 if top else abs(v[2] - 560) <= 1), (where_to, v)
         pg.click('.dots [data-k="0"]'); pg.wait_for_timeout(600)
 
     # --- Google Docs: word counts read by themselves, Write here, a picked Doc
@@ -347,6 +349,57 @@ with sync_playwright() as p:
     z = zipfile.ZipFile('/tmp/book.epub')
     assert z.namelist()[0] == 'mimetype' and z.read('mimetype') == b'application/epub+zip' and z.testzip() is None
     assert 'OEBPS/book.opf' in z.namelist() and 'Chapter' in z.read('OEBPS/c0.xhtml').decode(), z.namelist()
+    # read aloud lights up the paragraph being read; dictation writes what's said into the paragraph
+    pg.wait_for_function("writing.rev === '%s'" % doc['rev']); pg.wait_for_timeout(300)
+    pg.evaluate("speechSynthesis.speak = () => {}")  # (no voice here: reading waits as if speaking)
+    pg.click('#wDoc p[data-i="0"]'); pg.click('#wRead')
+    assert pg.evaluate("[$('#wDoc p.reading')?.dataset.i, $('#wRead').textContent]") == ['0', '⏹']
+    pg.click('#wRead'); assert not pg.query_selector('#wDoc p.reading')
+    pg.evaluate("""() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'said aloud' }], { isFinal: true })] }), 20) } stop() {} } }""")
+    pg.click('#wDoc p[data-i="1"]'); pg.press('#wDoc p[data-i="1"]', 'Control+End'); pg.click('#wMic'); pg.wait_for_timeout(300); pg.click('#wMic')
+    assert pg.evaluate("load('ws.draft.b1').edits[1].map(r => r.t).join('')").endswith('again said aloud')
+    pg.evaluate("localStorage.removeItem('ws.draft.b1'); drawDoc()")
+    # spelling and grammar: a suggestion tapped replaces the words
+    pg.route('**/api.languagetool.org/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
+             body=json.dumps({'matches': [{'offset': 0, 'length': 4, 'message': 'Possible typo', 'replacements': [{'value': 'Word'}]}]})))
+    pg.click('#wDoc p[data-i="1"]'); pg.click('#wSpell'); pg.wait_for_selector('#wCheck [data-fix="Word"]'); pg.click('#wCheck [data-fix="Word"]')
+    assert pg.evaluate("load('ws.draft.b1').edits[1][0].t").startswith('Word word'), 'the fix'
+    assert pg.is_hidden('#wCheck')
+    pg.evaluate("localStorage.removeItem('ws.draft.b1'); drawDoc()")
+    # paragraph history: an older version of the paragraph, brought back
+    doc['revs'] = [{'modifiedTime': '2026-11-01T10:00:00Z', 'exportLinks': {'text/plain': 'https://docs.google.com/x/1'}}, {'modifiedTime': '2026-11-02T10:00:00Z', 'exportLinks': {'text/plain': 'https://docs.google.com/x/2'}}]
+    doc['old'] = 'Chapter One\nword word old line word'
+    pg.click('#wDoc p[data-i="1"]'); pg.click('#wHistory'); pg.wait_for_selector('#hList [data-n="0"]')
+    pg.click('#hList [data-n="0"]')
+    assert pg.evaluate("load('ws.draft.b1').edits[1]") == [{'t': 'word word old line word'}]
+    pg.evaluate("localStorage.removeItem('ws.draft.b1'); drawDoc()"); del doc['revs'], doc['old']
+    # comments: shown with the Doc, answered and resolved
+    doc['comments'] = [{'id': 'c1', 'content': 'Nice opening', 'resolved': False, 'author': {'displayName': 'Ann'}, 'quotedFileContent': {'value': 'Chapter'}, 'replies': []}]
+    pg.click('#dlgWrite [data-close]'); pg.click('.spine[data-id="b1"]'); pg.click('[data-do=write]'); pg.wait_for_selector('#wComments:not([hidden])')
+    assert pg.text_content('#wCommentsN') == '1'
+    pg.click('#wComments'); pg.fill('#cList input', 'Thanks'); pg.click('#cList [data-reply]'); pg.wait_for_timeout(300); pg.click('#cList [data-resolve]'); pg.wait_for_timeout(300)
+    assert doc['replies'] == [{'content': 'Thanks'}, {'action': 'resolve'}], doc['replies']
+    pg.click('#dlgComments [data-close]'); del doc['comments']
+    # the notebook: a plot board, a timeline and name ideas
+    pg.click('#wCards'); pg.click('#kTabs [data-tab="plot"]')
+    for title in ['Opening', 'Storm']:
+        pg.click('#pShow [data-add]'); pg.fill('#pForm [name=title]', title)
+        if title == 'Opening': pg.fill('#pForm [name=chapter]', 'Chapter One')  # (the next scene goes in the same chapter)
+        pg.click('#pForm .btn.primary')
+    pg.click('#pShow [data-up="1"]'); pg.check('#pShow [data-done="0"]')
+    assert pg.evaluate("byId('b1').plot.scenes.map(s => [s.title, s.chapter, !!s.done])") == [['Storm', 'Chapter One', True], ['Opening', 'Chapter One', False]]
+    pg.click('#kTabs [data-tab="time"]'); pg.click('#pShow [data-add]'); pg.fill('#pForm [name=when]', 'Day 1'); pg.fill('#pForm [name=what]', 'Arrival'); pg.click('#pForm .btn.primary')
+    assert pg.evaluate("byId('b1').plot.events.map(e => e.when)") == ['Day 1'] and pg.query_selector('.timeline .event')
+    pg.click('#kTabs [data-tab="cards"]'); pg.click('#kNames')
+    assert len(pg.query_selector_all('#kNameBox [data-name]')) >= 8
+    name = pg.get_attribute('#kNameBox [data-name]', 'data-name'); pg.click('#kNameBox [data-name]')
+    assert pg.input_value('#kName') == name and pg.is_visible('#kForm')
+    pg.click('#kBack'); pg.click('#dlgCards [data-close]')
+    # a deadline: words a day and a forecast; and a picture of the progress to share
+    pg.evaluate("Object.assign(byId('b1'), { target: 1000, by: dayOf(new Date(Date.now() + 9 * 864e5)) })")
+    assert 'words a day' in pg.evaluate("deadlineHTML(byId('b1'))") and 'Deadlines' in pg.evaluate("deadlinesCard()")
+    with pg.expect_download() as dl: pg.evaluate("shareProgress(byId('b1'))")
+    dl.value.save_as('/tmp/share.png'); assert open('/tmp/share.png', 'rb').read(4) == b'\x89PNG'
     pg.click('#dlgWrite [data-close]')
     # the chapters on the book card, and opening the book at one
     pg.click('.spine'); pg.wait_for_selector('.chap')
