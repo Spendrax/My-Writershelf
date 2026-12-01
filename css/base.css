@@ -80,8 +80,8 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(23, 17, 13, 0.85);
-  backdrop-filter: blur(10px);
+  /* solid, not blurred: a blur behind it would be worked out again on every frame of a wall turning */
+  background: rgba(23, 17, 13, 0.97);
   border-bottom: 1px solid #ffffff10;
 }
 

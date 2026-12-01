@@ -46,6 +46,7 @@ function go(k, now) {
 
 $('main').addEventListener('pointerdown', (e) => {
   if (sw || e.target.closest('input,select,textarea,.pet')) return;
+  document.body.classList.add('ready'); // the walls beside are drawn now, before a swipe might start (walls.css)
   sw = {
     id: e.pointerId,
     x: e.clientX,
@@ -63,7 +64,8 @@ addEventListener('pointermove', (e) => {
     dy = e.clientY - sw.y;
   if (!sw.on) {
     if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
-      sw = null;
+      sw = null; // scrolling up or down, not turning
+      document.body.classList.remove('ready');
       return;
     }
     if (!(Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3)) return;
@@ -83,13 +85,23 @@ addEventListener('pointermove', (e) => {
   // past the last wall it only gives a little
   if (c < FIRST) c = FIRST - Math.min(0.06, (FIRST - c) * 0.2);
   else if (c > LAST) c = LAST + Math.min(0.06, (c - LAST) * 0.2);
-  camSet(c);
+  // once per screen frame, however often the finger reports (some phones do it 240 times a second)
+  sw.c = c;
+  sw.frame ||= requestAnimationFrame(() => {
+    if (sw) {
+      sw.frame = 0;
+      camSet(sw.c);
+    }
+  });
 });
 function swEnd(e) {
   if (!sw || e.pointerId !== sw.id) return;
   const s = sw;
   sw = null;
+  document.body.classList.remove('ready');
+  cancelAnimationFrame(s.frame);
   if (!s.on) return;
+  camSet(s.c ?? cam); // where the finger last was
   swBlock = true;
   setTimeout(() => (swBlock = false), 80);
   const dc = cam - s.c0,

@@ -12,6 +12,7 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   backface-visibility: hidden;
+  will-change: transform; /* each wall is ready to turn, so a turn starts without a hitch */
   background: var(--wall); /* your wall colour (Customize) */
   /* while the room turns, a wall's far side looks shorter: the wall carries on above it and the floor below it,
      in the colours of the roof's shadow and of the floor's front edge, so no gap shows */
@@ -35,8 +36,17 @@ dialog.sheet::-webkit-scrollbar {
   display: none;
 }
 
-body:not(.turning) .view.away {
+/* the walls you aren't facing are hidden, except while turning and from the moment a finger touches the screen
+   (so they're already drawn when a swipe starts: no flash) */
+body:not(.turning):not(.ready) .view.away {
   visibility: hidden;
+}
+/* while the room turns, everything inside the walls holds still (twinkling lights, the buddy, the sunbeam…), so
+   the phone only has to move the walls, not redraw them */
+body.turning .view *,
+body.turning .view *::before,
+body.turning .view *::after {
+  animation-play-state: paused !important;
 }
 
 /* turning to a wall: an unhurried, eased turn (TURN_MS in 07-turning-walls.js is the same length) */
@@ -105,8 +115,7 @@ body.snap .view {
   gap: 4px;
   padding: 6px 8px;
   border-radius: 99px;
-  background: #17110daa;
-  backdrop-filter: blur(6px);
+  background: #17110de6; /* (no blur behind: see the top bar in base.css) */
 }
 
 .dots button {
