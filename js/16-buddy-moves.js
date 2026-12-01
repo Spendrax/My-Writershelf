@@ -11,6 +11,7 @@
 //   where.on = what it's standing on (see surfaces()), so it stays on it when the walls change size
 
 const PET_SPEED = 55; // pixels a second
+const RUN_SPEED = 190; // running to its food
 const PET_W = 76;
 const PET_FLOOR = 50; // how far above the bottom of the floor it stands (css/buddy.css)
 const where = { wall: 0, x: 90, y: 0, on: null };
@@ -33,16 +34,19 @@ function placePet(x) {
   void pet.offsetWidth; // so the next walk starts from here
 }
 
-// Walks along the floor to x, then does `then`
-function walkPet(x, then) {
-  const secs = Math.abs(x - where.x) / PET_SPEED;
+// Walks along the floor to x (or runs, at RUN_SPEED), then does `then`. If it was already on its way somewhere,
+// it starts from where it is now, not from where that walk began.
+function walkPet(x, then, speed = PET_SPEED) {
+  if (pet.classList.contains('walk')) where.x = new DOMMatrix(getComputedStyle(pet).transform).m41;
+  const secs = Math.abs(x - where.x) / speed;
   pet.classList.toggle('flip', x < where.x);
+  pet.classList.toggle('run', speed > PET_SPEED);
   pet.classList.add('walk');
   moveTo(x, 0, secs);
   clearTimeout(petTimer);
   petTimer = setTimeout(() => {
     where.x = x;
-    pet.classList.remove('walk');
+    pet.classList.remove('walk', 'run');
     pet.classList.toggle('right', x > floorWidth() / 2);
     then();
   }, secs * 1000);
@@ -64,15 +68,19 @@ const restPet = (ms = 3000 + Math.random() * 6000) => {
 const somewhere = () => 10 + Math.random() * (floorWidth() - PET_W - 20);
 
 // Walks off the side toward wall k, comes in on the next wall's floor (one wall at a time), walks to x there
-function petGo(k, x = somewhere(), then = restPet) {
+function petGo(k, x = somewhere(), then = restPet, speed = PET_SPEED) {
   const dir = Math.sign(k - where.wall);
-  if (!dir) return walkPet(x, then);
-  walkPet(dir > 0 ? floorWidth() + 10 : -PET_W - 10, () => {
-    where.wall += dir;
-    floorOf(where.wall).append(pet);
-    placePet(dir > 0 ? -PET_W - 10 : floorWidth() + 10);
-    petGo(k, x, then);
-  });
+  if (!dir) return walkPet(x, then, speed);
+  walkPet(
+    dir > 0 ? floorWidth() + 10 : -PET_W - 10,
+    () => {
+      where.wall += dir;
+      floorOf(where.wall).append(pet);
+      placePet(dir > 0 ? -PET_W - 10 : floorWidth() + 10);
+      petGo(k, x, then, speed);
+    },
+    speed,
+  );
 }
 
 // What next: up on something, it often stays a while; usually it joins you on the wall you're looking at;
@@ -264,6 +272,8 @@ $$('.bowl').forEach((bowl) =>
     if (bowl.classList.contains('full') || hold) return;
     bowl.classList.add('full');
     say('🍖 Food? Coming!', 2000);
+    // whatever it was doing (a trick, a nap), it stops and runs over
+    pet.classList.remove('asleep', 'yawn', 'stretch', 'groom', 'bat', 'pounce', 'spin', 'jump');
     const k = WALLS[bowl.closest('.view').id.replace('view-', '')];
     const spot = bowl.offsetLeft - PET_W + 16; // just left of the bowl, facing it
     pet.classList.remove('eat');
@@ -271,6 +281,7 @@ $$('.bowl').forEach((bowl) =>
       petGo(k, spot, () => {
         pet.classList.remove('flip');
         pet.classList.add('eat');
+        clearTimeout(petTimer);
         petTimer = setTimeout(() => {
           pet.classList.remove('eat');
           bowl.classList.remove('full');
@@ -280,7 +291,7 @@ $$('.bowl').forEach((bowl) =>
           emit('fed');
           restPet();
         }, 3000);
-      }),
+      }, RUN_SPEED),
     );
   }),
 );

@@ -126,6 +126,16 @@
 .pet.walk .leg.b {
   animation: step 0.36s ease-in-out infinite alternate-reverse;
 }
+/* running (to its food): the same steps, twice as quick */
+.pet.run .leg.a,
+.pet.run .leg.b,
+.pet.run .top {
+  animation-duration: 0.18s;
+}
+.pet.run .head,
+.pet.run .tail {
+  animation-duration: 0.36s;
+}
 @keyframes step {
   from {
     transform: rotate(-22deg);

@@ -41,12 +41,14 @@ dialog.sheet::-webkit-scrollbar {
 body:not(.turning):not(.ready) .view.away {
   visibility: hidden;
 }
-/* while the room turns, everything inside the walls holds still (twinkling lights, the buddy, the sunbeam…), so
-   the phone only has to move the walls, not redraw them */
-body.turning .view *,
-body.turning .view *::before,
-body.turning .view *::after {
-  animation-play-state: paused !important;
+/* while the room turns, the glowing things on the walls hold still (twinkling lights, the window's rain or snow,
+   the sunbeam's dust, the candle), so the phone only has to move the walls, not redraw them. Not the buddy: its
+   drawing doesn't always start again on some phones once held (its eyes stayed shut mid-blink). */
+body.turning .lights,
+body.turning .porthole,
+body.turning .sunbeam i,
+body.turning .candle i {
+  animation-play-state: paused;
 }
 
 /* turning to a wall: an unhurried, eased turn (TURN_MS in 07-turning-walls.js is the same length) */
