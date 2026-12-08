@@ -5,6 +5,8 @@
 .roof {
   position: relative;
   height: 64px;
+  /* above the very top of a wall (its extra height, css/walls.css): more of the roof's shadow */
+  box-shadow: 0 calc(-1 * var(--pad)) 0 0 color-mix(in srgb, var(--wall) 60%, #000);
   overflow: hidden;
   background: linear-gradient(#0006, transparent);
 }
@@ -321,6 +323,8 @@
     repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 2px), #0005 calc(100% / 6 - 2px) calc(100% / 6)),
     linear-gradient(var(--fl), color-mix(in srgb, var(--fl) 55%, #000));
   border-top: 3px solid #1c130b;
+  /* below the very bottom of a wall (its extra height, css/walls.css): more floor */
+  box-shadow: 0 var(--pad) 0 0 color-mix(in srgb, var(--fl) 55%, #000);
 }
 .rug {
   position: absolute;
