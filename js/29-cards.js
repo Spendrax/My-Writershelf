@@ -99,6 +99,7 @@ $('#kForm').onsubmit = (e) => {
   const card = { ...cardEdit, id: cardEdit.id || uid(), name: $('#kName').value.trim(), text: $('#kText').value.trim(), pic: $('#kForm').dataset.pic };
   if (!card.name) return;
   const cards = cardsOf.cards || [];
+  if (!cards.some((c) => c.id === card.id)) emit('card'); // a weekly quest (42-quests.js)
   cardsOf.cards = cards.some((c) => c.id === card.id) ? cards.map((c) => (c.id === card.id ? card : c)) : cards.concat(card);
   cardsOf.updated = Date.now();
   save();

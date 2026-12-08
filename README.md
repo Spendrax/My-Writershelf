@@ -61,6 +61,13 @@ Live at https://spendrax.github.io/My-Writershelf/
 | `js/37-deadline.js` | A book's deadline: words a day and when you'd finish |
 | `js/38-share.js` | A picture of a book's progress, to share |
 | `js/39-names.js` | Name ideas for characters and places |
+| `js/40-ambience.js` | Ambient sounds while writing, made by the phone |
+| `js/41-interview.js` | Character interviews on a character's card |
+| `js/42-quests.js` | Weekly quests and their shelf decorations |
+| `js/43-wrapped.js` | Your year in writing |
+| `js/44-world-map.js` | The story's map in a book's notes |
+| `js/45-buddy-reacts.js` | Your buddy reacting to what you saved |
+| `js/46-moodboard.js` | The mood board in a book's notes |
 | `tools/draw-icon.py` | Draws the three app icons (the page and the quill) |
 | `js/31-export.js` | Downloading a book as text or as an e-book (EPUB, made in the phone) |
 | `js/15-languages.js`, `js/lang/` | The app in French, Spanish, Haitian Creole, Portuguese, German, Italian |

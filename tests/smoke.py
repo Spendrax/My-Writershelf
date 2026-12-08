@@ -401,12 +401,50 @@ with sync_playwright() as p:
     assert len(pg.query_selector_all('#kNameBox [data-name]')) >= 8
     name = pg.get_attribute('#kNameBox [data-name]', 'data-name'); pg.click('#kNameBox [data-name]')
     assert pg.input_value('#kName') == name and pg.is_visible('#kForm')
-    pg.click('#kBack'); pg.click('#dlgCards [data-close]')
+    # interviewing a character: the answer goes on its card
+    pg.click('#kBack'); pg.click('#kList .kcard'); assert pg.is_visible('#kTalk')
+    pg.click('#kTalk'); pg.fill('#iA', 'Losing my sister'); pg.click('#iSave')
+    assert pg.evaluate("byId('b1').cards[0].qa.map(x => x.a)") == ['Losing my sister']
+    pg.click('#dlgInterview [data-close]'); assert 'Losing my sister' in pg.text_content('#kQA')
+    pg.click('#kBack')
+    # the story's map: two pins joined by a path
+    pg.click('#kTabs [data-tab="map"]')
+    for name in ['Castle', 'Forest']:
+        pg.click('#mShow [data-addpin]'); pg.fill('#mForm [name=label]', name); pg.click('#mForm .btn.primary')
+    pg.evaluate("Object.assign(byId('b1').map.pins[0], { x: 25, y: 25 }); Object.assign(byId('b1').map.pins[1], { x: 70, y: 70 })")  # (apart)
+    pg.click('#mShow [data-link]'); pg.click('#mMap .pin >> nth=0'); pg.click('#mMap .pin >> nth=1')
+    assert pg.evaluate("[byId('b1').map.pins.map(p => p.label), byId('b1').map.paths.length]") == [['Castle', 'Forest'], 1]
+    assert pg.query_selector('#mMap svg path')
+    # the mood board: a quote and a colour
+    pg.click('#kTabs [data-tab="mood"]'); pg.evaluate("window.prompt = () => 'Cold light on old stone'"); pg.click('#oShow [data-quote]')
+    pg.evaluate("$('#oColour').value = '#336699'; $('#oColour').dispatchEvent(new Event('change', { bubbles: true }))")
+    assert pg.evaluate("byId('b1').mood.map(m => [m.kind, m.value])") == [['quote', 'Cold light on old stone'], ['colour', '#336699']]
+    pg.click('#oShow [data-unpin]'); assert len(pg.evaluate("byId('b1').mood")) == 1
+    pg.click('#dlgCards [data-close]')
     # a deadline: words a day and a forecast; and a picture of the progress to share
     pg.evaluate("Object.assign(byId('b1'), { target: 1000, by: dayOf(new Date(Date.now() + 9 * 864e5)) })")
     assert 'words a day' in pg.evaluate("deadlineHTML(byId('b1'))") and 'Deadlines' in pg.evaluate("deadlinesCard()")
     with pg.expect_download() as dl: pg.evaluate("shareProgress(byId('b1'))")
     dl.value.save_as('/tmp/share.png'); assert open('/tmp/share.png', 'rb').read(4) == b'\x89PNG'
+    # ambient sounds: the mix opens, a sound turned up is kept
+    pg.click('#wAmb'); assert pg.is_visible('#ambMix')
+    pg.evaluate("(el => { el.value = 0.5; el.dispatchEvent(new Event('input', { bubbles: true })) })($('#ambMix [data-amb=fire]'))")
+    assert pg.evaluate("[set.amb.fire, !!amb]") == [0.5, True]
+    pg.evaluate("set.amb = {}; mixAmbience()"); pg.click('#wAmb')
+    # your buddy reads what you saved
+    pg.evaluate("emit('saved', 'The dragon flew over the sleeping city and nobody in the streets saw its shadow pass at all')"); pg.wait_for_timeout(1500)
+    assert 'dragon' in pg.text_content('#peek .bubble').lower()
+    # weekly quests: one finished wins the first decoration (an owl on the shelf)
+    pg.evaluate("set.quests = null; const q = weekQuests()[0]; questStep(q.id, 0, q.need())")
+    assert pg.evaluate("[set.quests.total, set.quests.done.length]") == [1, 1] and pg.query_selector('#shelf .trinket[data-q="1"]')
+    assert 'This week’s quests' in pg.inner_html('#goalsBody')
+    # your year in writing: the story goes slide by slide, and its picture can be shared
+    pg.evaluate("$('#dlgWrite').close(); openYear()"); assert pg.is_visible('#dlgYear')
+    for _ in range(7): pg.mouse.click(350, 400)
+    assert pg.query_selector('#yBody [data-share]')
+    with pg.expect_download() as dl: pg.click('#yBody [data-share]')
+    dl.value.save_as('/tmp/year.png'); assert open('/tmp/year.png', 'rb').read(4) == b'\x89PNG'
+    pg.click('#dlgYear [data-close]'); pg.click('.spine[data-id="b1"]'); pg.click('[data-do=write]'); pg.wait_for_timeout(800)
     pg.click('#dlgWrite [data-close]')
     # the chapters on the book card, and opening the book at one
     pg.click('.spine'); pg.wait_for_selector('.chap')

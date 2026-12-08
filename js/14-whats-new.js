@@ -5,6 +5,17 @@
 
 const NEWS = [
   {
+    v: '1.15',
+    items: [
+      '\u{1F3A7} Ambient sounds while you write: fireplace, rain, caf\u00e9, forest, summer night',
+      '\u{1F3A4} Interview your characters: your buddy asks, the answers go on their card',
+      '\u{1F3AF} Weekly quests on the Goals wall, with new decorations for your shelf',
+      '\u{1F381} Your year in writing, on the Stats wall',
+      '\u{1F5FA} A map of your story\u2019s world and \u{1F3A8} a mood board in each book\u2019s notes',
+      '\u{1F4D6} Your buddy reacts to what you write',
+    ],
+  },
+  {
     v: '1.14',
     items: ['\u23F0 Daily reminder at a surprise time: pick two times in Settings, and it comes at a different moment between them each day'],
   },

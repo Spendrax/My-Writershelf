@@ -334,7 +334,8 @@ function listRequests(draft) {
 
 $('#wSend').onclick = async () => {
   const b = writing.b;
-  const requests = saveRequests(loadDraft(b));
+  const draft = loadDraft(b);
+  const requests = saveRequests(draft);
   if (!requests.length) return;
   $('#wSend').disabled = true;
   try {
@@ -352,10 +353,12 @@ $('#wSend').onclick = async () => {
     }
     return toast('Couldn’t reach Google Docs. Your text is kept here.');
   }
+  // what you wrote this time: new text and changed paragraphs (your buddy reads it: 45-buddy-reacts.js)
+  const wrote = Object.values(draft.edits).reduce((t, runs) => t + runsText(runs) + '\n', draft.more);
   localStorage.removeItem(draftKey(b));
   $('#wText').value = '';
   toast('Saved to your Google Doc');
-  emit('saved');
+  emit('saved', wrote);
   await refreshBook(b, true, true).catch(() => {}); // the new word count, and today's words
   save();
   if (writing.b === b && $('#dlgWrite').open) openWrite(b);

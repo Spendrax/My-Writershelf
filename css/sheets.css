@@ -794,3 +794,298 @@ dialog.write.focus #wText {
   flex-wrap: wrap;
   margin: 8px 0;
 }
+
+/* ---------- Ambient sounds (js/40) ---------- */
+.ambmix {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff0d;
+}
+.ambmix label {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  align-items: center;
+  margin: 0;
+}
+
+/* ---------- Character interviews (js/41) ---------- */
+.ask {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.mini-pet {
+  flex: none;
+  width: 70px;
+}
+.mini-pet svg {
+  width: 100%;
+  height: auto;
+}
+.bubble-q {
+  flex: 1;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+  color: #1c130b;
+  font-weight: 600;
+}
+.qa p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+/* ---------- Weekly quests (js/42) ---------- */
+.quest {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.quest > i {
+  font-style: normal;
+  font-size: 20px;
+}
+.quest span {
+  font-size: 14px;
+}
+.quest .meter {
+  margin-top: 4px;
+}
+.quest small {
+  color: var(--dim);
+}
+.quest.done span {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+/* ---------- Your year in writing (js/43) ---------- */
+dialog.year {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle at 50% 30%, #4b3570, #140e0a 75%);
+  color: #f3e6c8;
+}
+dialog.year .x {
+  position: absolute;
+  top: 22px;
+  right: 12px;
+  z-index: 2;
+}
+.year .bars {
+  display: flex;
+  gap: 4px;
+  padding: 12px 52px 0 12px;
+}
+.year .bars i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff33;
+}
+.year .bars i.on {
+  background: #ffc56b;
+}
+.ybody {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: calc(100% - 40px);
+  padding: 20px;
+  text-align: center;
+  font-size: 20px;
+  animation: up 0.35s;
+}
+.ybody .num {
+  color: #ffc56b;
+  font: 800 72px/1.1 system-ui, sans-serif;
+}
+.ybody .num.small {
+  font-size: 40px;
+  text-transform: capitalize;
+}
+.ybody .big {
+  font-size: 80px;
+}
+.ybody .pet-say svg {
+  width: 160px;
+  height: auto;
+}
+.ybody .months {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  width: 80%;
+  height: 120px;
+  margin-top: 16px;
+}
+.ybody .months i {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #ffffff44;
+}
+.ybody .months i.best {
+  background: #ffc56b;
+}
+
+/* ---------- The story's map (js/44) and the mood board (js/46) ---------- */
+.maptools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.maptools .btn {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.maptools .on {
+  outline: 2px solid #ffc56b;
+}
+.maptools input[type='color'] {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.map {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 30% 20%, #f4e6c4, transparent 60%),
+    radial-gradient(ellipse at 70% 80%, #e8d3a4, transparent 55%),
+    radial-gradient(ellipse at center, #ecdbb2 55%, #c9a872);
+  box-shadow: inset 0 0 40px #8a6a3a88;
+  touch-action: none;
+}
+.map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map path {
+  fill: none;
+  stroke: #7a4b25;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.6 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+}
+.map .rose {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  color: #7a4b2577;
+  font-size: 44px;
+}
+.pin {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -80%);
+  color: #3b2410;
+  touch-action: none;
+}
+.pin i {
+  font-size: 26px;
+  font-style: normal;
+  filter: drop-shadow(0 2px 1px #0005);
+}
+.pin b {
+  max-width: 110px;
+  font: italic 600 12px Georgia, serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pin.on i {
+  outline: 2px dashed #b3541e;
+  border-radius: 50%;
+}
+.mform {
+  margin-top: 10px;
+}
+.mform .icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+.mform .icons button {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #ffffff10;
+  font-size: 20px;
+}
+.mform .icons .on {
+  outline: 2px solid #ffc56b;
+}
+.cork {
+  columns: 2;
+  column-gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #b08455 radial-gradient(#9a6f43 1px, transparent 1.5px) 0 0 / 9px 9px;
+}
+.mood {
+  position: relative;
+  display: grid;
+  break-inside: avoid;
+  margin-bottom: 10px;
+  padding: 6px;
+  background: #fffaf0;
+  box-shadow: 0 3px 6px #0006;
+  color: #2b2118;
+}
+.mood img {
+  width: 100%;
+  display: block;
+}
+.mood .swatch {
+  height: 70px;
+}
+.mood small {
+  padding-top: 4px;
+  font-size: 11px;
+  text-align: center;
+}
+.mood q {
+  padding: 8px;
+  font: italic 15px Georgia, serif;
+}
+.mood button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2b2118;
+  color: #fff;
+  font-size: 12px;
+}
+#kTabs {
+  flex-wrap: wrap;
+}

@@ -52,6 +52,7 @@ async function endSprint(stopped) {
   saveSet();
   tickSprint();
   if (stopped) return toast('Sprint stopped');
+  emit('sprint', words); // a weekly quest (42-quests.js)
   if (words) confetti();
   pet.classList.add('jump');
   setTimeout(() => pet.classList.remove('jump'), 1600);

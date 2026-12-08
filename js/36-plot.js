@@ -8,13 +8,14 @@ let plotEdit = null; // the scene or event in the form
 
 const plotOf = (b) => (b.plot ||= { scenes: [], events: [] });
 
+// The notebook's tabs: each shows its own part (the map and the mood board are 44-world-map.js, 46-moodboard.js)
+const TAB_PARTS = { cards: '#kShow', plot: '#pShow', time: '#pShow', map: '#mShow', mood: '#oShow' };
 function showTab(tab) {
   $$('#kTabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
-  $('#kShow').hidden = tab !== 'cards';
-  $('#kForm').hidden = true;
-  $('#pForm').hidden = true;
-  $('#pShow').hidden = tab === 'cards';
+  ['#kShow', '#kForm', '#pShow', '#pForm', '#mShow', '#oShow'].forEach((s) => ($(s).hidden = s !== TAB_PARTS[tab]));
   if (tab === 'cards') showList();
+  else if (tab === 'map') drawMap();
+  else if (tab === 'mood') drawMood();
   else drawPlot(tab);
 }
 const plotTab = () => $('#kTabs .on')?.dataset.tab;
@@ -96,7 +97,10 @@ $('#pShow').onclick = (e) => {
   const list = plotList();
   if (t.dataset.add != null) return showPlotForm({});
   if (t.dataset.edit != null) return showPlotForm({ ...list[t.dataset.edit] });
-  if (t.dataset.done != null) return keepPlot(list.map((s, n) => (n === +t.dataset.done ? { ...s, done: t.checked } : s)));
+  if (t.dataset.done != null) {
+    if (t.checked) emit('scene'); // a weekly quest (42-quests.js)
+    return keepPlot(list.map((s, n) => (n === +t.dataset.done ? { ...s, done: t.checked } : s)));
+  }
   const from = +(t.dataset.up ?? t.dataset.down);
   const to = from + (t.dataset.up != null ? -1 : 1);
   const moved = [...list];

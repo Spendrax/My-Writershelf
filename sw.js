@@ -1,5 +1,5 @@
 // Offline copy. Bump V on every release.
-const V = 'ws-v41';
+const V = 'ws-v42';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'css/base.css',
@@ -47,6 +47,13 @@ const SHELL = [
   'js/37-deadline.js',
   'js/38-share.js',
   'js/39-names.js',
+  'js/40-ambience.js',
+  'js/41-interview.js',
+  'js/42-quests.js',
+  'js/43-wrapped.js',
+  'js/44-world-map.js',
+  'js/45-buddy-reacts.js',
+  'js/46-moodboard.js',
   'js/lang/fr.js',
   'js/lang/es.js',
   'js/lang/ht.js',

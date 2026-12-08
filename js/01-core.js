@@ -4,7 +4,7 @@
 //   • a tiny event system: emit('change') after any edit, other files listen with on('change', …)
 //   • the word log: how many words you wrote each day, the daily goal and the streak
 //   • small helpers ($, esc, today, …) and spineHTML(), which draws one book on the shelf
-const VERSION = '1.14';
+const VERSION = '1.15';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -108,6 +108,7 @@ function setWords(b, n, counts = true, day = today(), hour = new Date().getHours
   if (!counts) return;
   set.log[day] = Math.max(0, (set.log[day] || 0) + diff);
   if (diff > 0) (set.hours ??= {})[hour] = (set.hours[hour] || 0) + diff;
+  if (diff > 0) emit('words', { diff, day, hour }); // for the weekly quests (42-quests.js)
   // this book's own words per day, the last 60 days (its pace, for the deadline in 37-deadline.js)
   b.log = Object.entries({ ...b.log, [day]: ((b.log || {})[day] || 0) + diff }).sort().slice(-60).reduce((o, [d, w]) => ({ ...o, [d]: w }), {});
   if (set.log[day] >= set.goal && !set.hit[day]) {
