@@ -1,10 +1,12 @@
 // REMINDERS — the daily "time to write" notification, sent by the helper even when the app is closed.
-//   • the app subscribes in Settings → Daily reminder, with the time you picked and your time zone
+//   • the app subscribes in Settings → Daily reminder, with the time you picked (or a window, from–to, for a
+//     surprise time that changes every day) and your time zone
 //   • every 15 minutes Cloudflare runs sendReminders(): each phone whose time has come gets one notification a
 //     day, unless the app said today's goal is already done
 //   • the notification carries no text (so nothing needs encrypting); the app's offline copy (sw.js) writes it
 // Stored in the KV space bound as REMIND (wrangler.toml): the app's push keys ('vapid', made here the first
-// time) and one entry per phone ('sub:' + a fingerprint of its address): { sub, time, tz, done, sent }.
+// time) and one entry per phone ('sub:' + a fingerprint of its address): { sub, time, from, to, tz, done, sent }
+// (from and to only for a surprise time).
 
 const b64u = (bytes) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
@@ -40,7 +42,7 @@ function localNow(tz, now = new Date()) {
 
 // From the app: turn the reminder on (or change it), tell it today's goal is done, or turn it off
 export async function saveReminder(kv, body) {
-  const { sub, time, tz, done, off } = body || {};
+  const { sub, time, from, to, tz, done, off } = body || {};
   if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint)) return { error: 'bad request' };
   const key = 'sub:' + (await fingerprint(sub.endpoint));
   if (off) {
@@ -48,13 +50,15 @@ export async function saveReminder(kv, body) {
     return { ok: true };
   }
   if (!/^\d\d:\d\d$/.test(time || '')) return { error: 'bad request' };
+  const surprise = from || to;
+  if (surprise && !(/^\d\d:\d\d$/.test(from) && /^\d\d:\d\d$/.test(to) && from < to)) return { error: 'bad request' };
   try {
     localNow(tz);
   } catch {
     return { error: 'bad request' };
   }
   const was = (await kv.get(key, 'json')) || {};
-  await kv.put(key, JSON.stringify({ sub, time, tz, done: done || '', sent: was.sent || '' }));
+  await kv.put(key, JSON.stringify({ sub, time, ...(surprise && { from, to }), tz, done: done || '', sent: was.sent || '' }));
   return { ok: true };
 }
 
@@ -71,6 +75,16 @@ async function sendPush(sub, keys) {
   });
 }
 
+// A surprise time: a different one each day between from and to, the same all day long for that phone (made
+// from the phone's key and the day, so nothing more needs keeping)
+async function surpriseTime(name, day, from, to) {
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+  const span = mins(to) - mins(from);
+  const roll = parseInt((await fingerprint(name + day)).slice(0, 8), 16) % span;
+  const m = mins(from) + roll;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
 // Every 15 minutes: the phones whose reminder time has passed today, that haven't had it yet and haven't
 // reached today's goal, get their notification. A phone that unsubscribed (410/404) is forgotten.
 export async function sendReminders(kv, now = new Date()) {
@@ -82,7 +96,8 @@ export async function sendReminders(kv, now = new Date()) {
       const r = await kv.get(name, 'json');
       if (!r) continue;
       const { day, time } = localNow(r.tz, now);
-      if (time < r.time || r.sent === day || r.done === day) continue;
+      const due = r.from ? await surpriseTime(name, day, r.from, r.to) : r.time;
+      if (time < due || r.sent === day || r.done === day) continue;
       const res = await sendPush(r.sub, keys).catch(() => null);
       if (res && (res.status === 404 || res.status === 410)) await kv.delete(name);
       else if (res?.ok) await kv.put(name, JSON.stringify({ ...r, sent: day }));

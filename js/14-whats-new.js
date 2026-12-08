@@ -5,6 +5,10 @@
 
 const NEWS = [
   {
+    v: '1.14',
+    items: ['\u23F0 Daily reminder at a surprise time: pick two times in Settings, and it comes at a different moment between them each day'],
+  },
+  {
     v: '1.13',
     items: [
       '\u{1F50A} Read aloud and \u{1F3A4} dictation while you write',

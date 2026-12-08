@@ -1,11 +1,12 @@
 'use strict';
-// DAILY REMINDER — Settings → Daily reminder: a notification at the time you pick, only on days you haven't
-// reached your goal yet, even when the app is closed. The helper sends it (tools/reminders.js); this file:
+// DAILY REMINDER — Settings → Daily reminder: a notification at the time you pick, or at a surprise time that
+// changes every day between two times you pick, only on days you haven't reached your goal yet, even when the
+// app is closed. The helper sends it (tools/reminders.js); this file:
 //   • subscribes this phone to notifications and tells the helper the time and your time zone
 //   • tells the helper as soon as today's goal is done (no reminder today then)
 //   • writes the notification's words, in your language, where the offline copy finds them (sw.js)
 
-set.remind = Object.assign({ on: false, time: '20:00' }, set.remind);
+set.remind = Object.assign({ on: false, time: '20:00', surprise: false, from: '10:00', to: '21:00' }, set.remind);
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -19,7 +20,8 @@ async function pushSub(create) {
 
 // Tells the helper: on (with the time, time zone and whether today's goal is done) or off
 async function tellHelper(sub, off) {
-  const body = { sub: sub.toJSON(), time: set.remind.time, tz: tz(), done: set.hit[today()] ? today() : '', off };
+  const { time, surprise, from, to } = set.remind;
+  const body = { sub: sub.toJSON(), time, ...(surprise && { from, to }), tz: tz(), done: set.hit[today()] ? today() : '', off };
   const r = await helperPost('/reminder', JSON.stringify(body));
   if (r.error) throw new Error(r.error);
 }
@@ -47,7 +49,7 @@ $('#rOn').onchange = async (e) => {
     set.remind.on = on;
     saveSet();
     saveReminderWords();
-    toast(on ? `Reminder set for ${set.remind.time}` : 'Reminder off');
+    toast(!on ? 'Reminder off' : set.remind.surprise ? `Surprise reminder between ${set.remind.from} and ${set.remind.to}` : `Reminder set for ${set.remind.time}`);
   } catch (err) {
     e.target.checked = !on;
     toast(err.plain ? err.message : 'Couldn’t reach the helper. Try again later.');
@@ -58,6 +60,32 @@ $('#rTime').onchange = async (e) => {
   saveSet();
   if (set.remind.on) await syncReminder();
 };
+
+// A set time, or a surprise time between two times (the later one must come after the first)
+function drawReminder() {
+  $('#rWhen').value = set.remind.surprise ? 'surprise' : 'time';
+  $('#rAt').hidden = set.remind.surprise;
+  $('#rSpan').hidden = !set.remind.surprise;
+  $('#rFrom').value = set.remind.from;
+  $('#rTo').value = set.remind.to;
+}
+$('#rWhen').onchange = async (e) => {
+  set.remind.surprise = e.target.value === 'surprise';
+  saveSet();
+  drawReminder();
+  if (set.remind.on) await syncReminder();
+};
+$('#rFrom').onchange = $('#rTo').onchange = async () => {
+  if (!$('#rFrom').value || !$('#rTo').value || $('#rFrom').value >= $('#rTo').value) {
+    drawReminder();
+    return toast('The second time must be later than the first');
+  }
+  set.remind.from = $('#rFrom').value;
+  set.remind.to = $('#rTo').value;
+  saveSet();
+  if (set.remind.on) await syncReminder();
+};
+drawReminder();
 
 // Keeps the helper up to date: on opening the app (a new time zone…), and when today's goal is done
 async function syncReminder() {

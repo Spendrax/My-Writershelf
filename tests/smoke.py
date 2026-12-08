@@ -221,9 +221,16 @@ with sync_playwright() as p:
     pg.evaluate("pushSub = async () => ({ toJSON: () => ({ endpoint: 'https://push.example/me' }), unsubscribe: async () => true }); Notification.requestPermission = async () => 'granted'")
     pg.evaluate("$('#rTime').value = '21:30'; $('#rTime').dispatchEvent(new Event('change')); $('#rOn').checked = true; $('#rOn').dispatchEvent(new Event('change'))")
     pg.wait_for_timeout(500)
-    assert pg.evaluate('set.remind') == {'on': True, 'time': '21:30'} and told[-1]['time'] == '21:30' and told[-1]['sub']['endpoint'] == 'https://push.example/me' and told[-1]['tz']
+    assert pg.evaluate('[set.remind.on, set.remind.time, set.remind.surprise]') == [True, '21:30', False] and 'from' not in told[-1] and told[-1]['time'] == '21:30' and told[-1]['sub']['endpoint'] == 'https://push.example/me' and told[-1]['tz']
     words = pg.evaluate("caches.open('ws-push').then(c => c.match('msg')).then(r => r.json())")
     assert words['title'] == '✍️ Time to write' and words['body'], words
+    # a surprise time: the two times go to the helper; a window the wrong way round is refused
+    change = lambda sel, v: pg.evaluate("([s, v]) => { $(s).value = v; $(s).dispatchEvent(new Event('change')) }", [sel, v])
+    change('#rWhen', 'surprise'); pg.wait_for_timeout(300)
+    assert pg.evaluate("[$('#rSpan').hidden, $('#rAt').hidden]") == [False, True] and told[-1]['from'] == '10:00' and told[-1]['to'] == '21:00'
+    change('#rFrom', '22:00'); pg.wait_for_timeout(200)
+    assert pg.evaluate("[set.remind.from, $('#rFrom').value]") == ['10:00', '10:00']
+    change('#rWhen', 'time'); pg.wait_for_timeout(300)
     pg.evaluate("$('#rOn').checked = false; $('#rOn').dispatchEvent(new Event('change'))"); pg.wait_for_timeout(300)
     assert told[-1]['off'] is True and pg.evaluate('set.remind.on') is False
     pg.click('#btnSettings'); assert pg.is_visible('#gConnect')  # Google is set up, not connected yet

@@ -75,3 +75,15 @@ assert.equal(await v.text(), 'one two three');
 // and nobody else's site may use the helper
 assert.equal((await helper.fetch(new Request('https://helper.test/vapid', { headers: { Origin: 'https://evil.example' } }), env)).status, 403);
 console.log('helper: all good');
+
+// a surprise time between 10:00 and 12:00: once a day, somewhere in that window, never outside it
+store.clear();
+sent = [];
+const sub2 = { endpoint: 'https://push.example/phone2', keys: {} };
+assert.equal((await call('/reminder', { sub: sub2, time: '20:00', from: '12:00', to: '10:00', tz: 'America/Toronto' })).status, 400);
+assert.equal((await call('/reminder', { sub: sub2, time: '20:00', from: '10:00', to: '12:00', tz: 'America/Toronto' })).status, 200);
+await sendReminders(kv, at('2026-11-23T09:59:00-05:00'));
+assert.equal(sent.length, 0, 'not before the window');
+for (let m = 0; m <= 120; m += 15) await sendReminders(kv, new Date(at('2026-11-23T10:00:00-05:00').getTime() + m * 6e4));
+assert.equal(sent.length, 1, 'once, inside the window');
+console.log('surprise reminder ok');
