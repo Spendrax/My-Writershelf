@@ -204,6 +204,14 @@
   bottom: auto;
   z-index: 40;
 }
+/* its shadow on the floor: gone while it's in your hand or in the air (it can't follow it up there) */
+.pet .ground {
+  transition: opacity 0.2s;
+}
+.pet.held .ground,
+.pet.leap .ground {
+  opacity: 0;
+}
 /* legs dangling */
 .pet.held {
   cursor: grabbing;

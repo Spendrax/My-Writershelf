@@ -109,7 +109,7 @@ const leg = (x, group, far) =>
 function petSVG(kind, hat) {
   const a = ANIMALS[kind] || ANIMALS.cat;
   return `<svg viewBox="0 -10 64 66" aria-hidden="true">
-    <ellipse cx="30" cy="54" rx="21" ry="2.5" fill="#0005"/>
+    <ellipse class="ground" cx="30" cy="54" rx="21" ry="2.5" fill="#0005"/>
     <g class="top">
       <g class="tail">${a.tail}</g>
       ${leg(13, 'b', true)}${leg(32, 'a', true)}
