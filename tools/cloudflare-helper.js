@@ -8,12 +8,13 @@
 //                  (Google doesn't let a web page read it directly). The text is passed on, never kept.
 //   GET  /vapid    the public key the app needs to subscribe to reminders
 //   POST /reminder turn the daily reminder on, change it, say today's goal is done, or turn it off
+//   POST /reminder/test  a notification to this phone now (Settings → Send a test)
 //   /ping          "are you there?": open it in a browser to check the helper's version
 // Nothing is stored here but the reminders (time, time zone and the phone's notification address). Only the app's own site may use it, at most 60 requests a minute per connection.
 // Set up (see README → "Setting up Google"): two secrets in Cloudflare → this Worker → Settings →
 // Variables and Secrets: GOOGLE_ID (the OAuth client ID) and GOOGLE_SECRET (the client secret).
 
-import { pushKeys, saveReminder, sendReminders } from './reminders.js';
+import { pushKeys, saveReminder, sendReminders, testReminder } from './reminders.js';
 
 const HELPER_VERSION = 4;
 const APP = 'https://spendrax.github.io';
@@ -46,6 +47,10 @@ export default {
     if (url.pathname === '/where') return reply({ lat: request.cf?.latitude ?? null, lon: request.cf?.longitude ?? null });
 
     if (url.pathname === '/vapid') return reply({ key: (await pushKeys(env.REMIND)).publicKey });
+    if (request.method === 'POST' && url.pathname === '/reminder/test') {
+      const r = await testReminder(env.REMIND, await request.json().catch(() => null));
+      return reply(r, r.error ? 400 : 200);
+    }
     if (request.method === 'POST' && url.pathname === '/reminder') {
       const done = await saveReminder(env.REMIND, await request.json().catch(() => null));
       return reply(done, done.error ? 400 : 200);

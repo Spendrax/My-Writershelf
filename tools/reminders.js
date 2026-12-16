@@ -105,3 +105,14 @@ export async function sendReminders(kv, now = new Date()) {
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
 }
+
+// A test from Settings: a notification to this phone right now, and what the helper has kept for it
+// ({ ok, push: the notification service's answer, kept: true when this phone's reminder is saved here, today: the
+// day it was last sent })
+export async function testReminder(kv, body) {
+  const sub = body?.sub;
+  if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint)) return { error: 'bad request' };
+  const r = await kv.get('sub:' + (await fingerprint(sub.endpoint)), 'json');
+  const res = await sendPush(sub, await pushKeys(kv)).catch(() => null);
+  return { ok: !!res?.ok, push: res ? res.status : 0, kept: !!r, sent: r?.sent || '' };
+}

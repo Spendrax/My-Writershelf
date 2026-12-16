@@ -115,3 +115,26 @@ $('#rOn').checked = set.remind.on;
 $('#rTime').value = set.remind.time;
 saveReminderWords();
 syncReminder();
+
+// 🔔 Send a test now: makes sure the helper has this phone's reminder (saving it again), then asks it for a
+// notification right away, and says in plain words what happened
+$('#rTest').onclick = async () => {
+  const why = (t) => ($('#rWhy').textContent = tr(t));
+  if (!set.remind.on) return why('Turn the reminder on first');
+  why('Sending…');
+  try {
+    if (Notification.permission !== 'granted') return why('Notifications are turned off for this app in your phone’s settings');
+    const sub = await pushSub(true);
+    await tellHelper(sub);
+    const r = await helperPost('/reminder/test', JSON.stringify({ sub: sub.toJSON() }));
+    if (r.ok) why('Sent! It should show in a few seconds. If it doesn’t, your phone is hiding it: check its notification and battery settings for Chrome.');
+    else if (r.push === 404 || r.push === 410) {
+      // this phone's notification address had expired: a new one
+      await (await navigator.serviceWorker.ready).pushManager.getSubscription().then((s) => s?.unsubscribe());
+      await tellHelper(await pushSub(true));
+      why('Your phone’s notification address had expired. It’s renewed now: try the test again.');
+    } else why('The notification service didn’t take it. Try again in a minute.');
+  } catch {
+    why('Couldn’t reach the helper. Are you online?');
+  }
+};

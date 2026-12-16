@@ -87,3 +87,11 @@ assert.equal(sent.length, 0, 'not before the window');
 for (let m = 0; m <= 120; m += 15) await sendReminders(kv, new Date(at('2026-11-23T10:00:00-05:00').getTime() + m * 6e4));
 assert.equal(sent.length, 1, 'once, inside the window');
 console.log('surprise reminder ok');
+
+// Send a test now: a notification right away, and whether the helper keeps this phone's reminder
+sent = [];
+const t = await (await call('/reminder/test', { sub: sub2 })).json();
+assert.equal(sent.length, 1, 'sent right away');
+assert.equal(t.kept, true);
+assert.equal((await call('/reminder/test', {})).status, 400);
+console.log('test reminder ok');
